@@ -94,7 +94,9 @@ export async function createSakeRecord(input: {
 
 export function updateSakeRecord(
   id: string,
-  patch: Partial<Pick<SakeRecord, "rating" | "dryness" | "memo" | "label"> & AnalysisFields>,
+  patch: Partial<
+    Pick<SakeRecord, "rating" | "dryness" | "memo" | "label" | "productListing"> & AnalysisFields
+  >,
 ): Promise<SakeRecord> {
   return enqueueUpdate(id, async () => {
     const current = await getSakeRecord(id);

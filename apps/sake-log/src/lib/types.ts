@@ -2,6 +2,7 @@ export interface SakeLabelInfo {
   brandName: string;
   brewery: string;
   classification: string;
+  variant: string;
   region: string;
   tasteHints: string;
 }
@@ -10,6 +11,7 @@ export const EMPTY_LABEL: SakeLabelInfo = {
   brandName: "",
   brewery: "",
   classification: "",
+  variant: "",
   region: "",
   tasteHints: "",
 };
@@ -17,6 +19,13 @@ export const EMPTY_LABEL: SakeLabelInfo = {
 export type AnalysisStatus = "pending" | "done" | "failed";
 
 export type Dryness = 1 | 2 | 3 | 4 | 5;
+
+/** 商品カード用（楽天など）。未取得・0件は null を保存して再検索しない */
+export interface ProductListing {
+  name: string;
+  pageUrl: string;
+  thumbnailUrl: string;
+}
 
 export interface SakeRecord {
   id: string;
@@ -28,6 +37,7 @@ export interface SakeRecord {
   label: SakeLabelInfo;
   analysisStatus: AnalysisStatus;
   analysisError: string;
+  productListing: ProductListing | null | undefined;
   imageMime: string;
   thumbMime: string;
   image: Blob;

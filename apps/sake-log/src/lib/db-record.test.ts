@@ -33,6 +33,21 @@ assert.ok(legacy);
 assert.equal(legacy.rating, 4);
 assert.equal(legacy.dryness, null);
 assert.equal(legacy.memo, "");
+assert.equal(legacy.label.variant, "");
+
+const legacyNoVariant = validateStoredRecord(
+  stored({
+    label: {
+      brandName: "古い銘柄",
+      brewery: "",
+      classification: "",
+      region: "",
+      tasteHints: "",
+    },
+  }),
+);
+assert.ok(legacyNoVariant);
+assert.equal(legacyNoVariant.label.variant, "");
 
 const missingRating = stored();
 delete missingRating.rating;

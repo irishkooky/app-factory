@@ -3,6 +3,7 @@ import {
   EMPTY_LABEL,
   type AnalysisStatus,
   type Dryness,
+  type ProductListing,
   type SakeLabelInfo,
   type SakeRecord,
 } from "./types.ts";
@@ -25,9 +26,22 @@ export function normalizeLabel(input: unknown): SakeLabelInfo {
     brandName: str("brandName"),
     brewery: str("brewery"),
     classification: str("classification"),
+    variant: str("variant"),
     region: str("region"),
     tasteHints: str("tasteHints"),
   };
+}
+
+function readProductListing(value: unknown): ProductListing | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (!value || typeof value !== "object") return null;
+  const r = value as Record<string, unknown>;
+  const name = typeof r.name === "string" ? r.name.trim() : "";
+  const pageUrl = typeof r.pageUrl === "string" ? r.pageUrl.trim() : "";
+  const thumbnailUrl = typeof r.thumbnailUrl === "string" ? r.thumbnailUrl.trim() : "";
+  if (!name || !pageUrl || !thumbnailUrl) return null;
+  return { name, pageUrl, thumbnailUrl };
 }
 
 export function validateStoredRecord(raw: unknown): SakeRecord | null {
@@ -49,6 +63,7 @@ export function validateStoredRecord(raw: unknown): SakeRecord | null {
     label,
     analysisStatus: readAnalysisStatus(r.analysisStatus),
     analysisError: typeof r.analysisError === "string" ? r.analysisError : "",
+    productListing: readProductListing(r.productListing),
     imageMime: r.imageMime,
     thumbMime: r.thumbMime,
     image: r.image,
@@ -82,6 +97,7 @@ export function buildNewRecord(input: {
     dryness: readDryness(input.dryness),
     memo: input.memo.trim(),
     label: input.label ?? { ...EMPTY_LABEL },
+    productListing: undefined,
     ...analysisBegin(),
     imageMime: input.imageMime,
     thumbMime: input.thumbMime,

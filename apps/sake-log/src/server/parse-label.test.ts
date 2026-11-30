@@ -13,6 +13,8 @@ assert.equal(parsed.brandName, "獺祭");
 assert.equal(parsed.tasteHints, "フルーティ、軽快");
 
 assert.equal(parseLabelAnalysis({ brand_name: "八海山" }).brandName, "八海山");
+assert.equal(parseLabelAnalysis({ brandName: "獺祭" }).variant, "");
+assert.equal(parseLabelAnalysis({ brandName: "獺祭", variant: " 生酒 " }).variant, "生酒");
 
 const fb = fallbackLabelAnalysis("timeout");
 assert.ok(fb.tasteHints.includes("timeout"));
