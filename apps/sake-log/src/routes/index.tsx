@@ -432,7 +432,7 @@ export function GalleryPage({ detailEntryId }: GalleryPageProps = {}) {
         />
       ) : null}
 
-      {isSheetOpen(session) ? null : (
+      {isSheetOpen(session) || detailEntryId ? null : (
         <Affix position={{ bottom: 24, right: 20 }}>
           <ActionIcon
             size={58}
