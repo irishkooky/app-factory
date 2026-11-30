@@ -20,7 +20,7 @@ export type AnalysisStatus = "pending" | "done" | "failed";
 
 export type Dryness = 1 | 2 | 3 | 4 | 5;
 
-/** 商品カード用（楽天など）。未取得・0件は null を保存して再検索しない */
+/** 商品カード用（Yahoo 等の画像 URL のみ保存。再圧縮・ローカルコピーしない）。未取得・0件は null */
 export interface ProductListing {
   name: string;
   pageUrl: string;

@@ -5,11 +5,11 @@ import { registerSuite } from "../lib/test-case.ts";
 const hit = await lookupProductWithProviders(
   { brandName: "獺祭", variant: "生酒" },
   {
-    rakuten: {
+    shopping: {
       search: async () => ({
         name: "獺祭 生酒",
-        pageUrl: "https://item.rakuten.co.jp/example/",
-        thumbnailUrl: "https://thumbnail.image.rakuten.co.jp/@0_mall/example/cabinet/a.jpg",
+        pageUrl: "https://store.shopping.yahoo.co.jp/example/item.html",
+        thumbnailUrl: "https://example.yahoo.co.jp/image/m.jpg",
       }),
     },
   },
@@ -19,14 +19,14 @@ assert.equal(hit?.name, "獺祭 生酒");
 
 const zero = await lookupProductWithProviders(
   { brandName: "獺祭", variant: "" },
-  { rakuten: { search: async () => null } },
+  { shopping: { search: async () => null } },
 );
 assert.equal(zero, null);
 
 const fail = await lookupProductWithProviders(
   { brandName: "獺祭", variant: "" },
   {
-    rakuten: {
+    shopping: {
       search: async () => {
         throw new Error("network");
       },

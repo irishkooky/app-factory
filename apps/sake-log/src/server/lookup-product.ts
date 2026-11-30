@@ -1,15 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
-import { buildProductKeyword, createRakutenLookup } from "./product-lookup/rakuten.ts";
+import { buildProductKeyword, createYahooShoppingLookup } from "./product-lookup/yahoo.ts";
 import type { ProductListing } from "../lib/types.ts";
+import type { ProductLookupProvider } from "./product-lookup/types.ts";
 
 export interface LookupProductInput {
   brandName: string;
   variant: string;
 }
 
-async function readRakutenAppId(): Promise<string | null> {
+async function readYahooClientId(): Promise<string | null> {
   const { env } = await import("cloudflare:workers");
-  const id = Reflect.get(env, "RAKUTEN_APP_ID");
+  const id = Reflect.get(env, "YAHOO_CLIENT_ID");
   if (typeof id !== "string" || id.trim() === "") return null;
   return id.trim();
 }
@@ -17,14 +18,14 @@ async function readRakutenAppId(): Promise<string | null> {
 /** テストや差し替え用にプロバイダを注入できる */
 export async function lookupProductWithProviders(
   input: LookupProductInput,
-  providers: { rakuten?: ReturnType<typeof createRakutenLookup> },
+  providers: { shopping?: ProductLookupProvider },
 ): Promise<ProductListing | null> {
   const keyword = buildProductKeyword(input.brandName, input.variant);
   if (!keyword) return null;
-  const rakuten = providers.rakuten;
-  if (!rakuten) return null;
+  const shopping = providers.shopping;
+  if (!shopping) return null;
   try {
-    return await rakuten.search(keyword);
+    return await shopping.search(keyword);
   } catch {
     return null;
   }
@@ -43,7 +44,7 @@ function validateInput(data: LookupProductInput): LookupProductInput {
 export const lookupSakeProduct = createServerFn({ method: "POST" })
   .validator(validateInput)
   .handler(async ({ data }) => {
-    const appId = await readRakutenAppId();
-    if (!appId) return null;
-    return lookupProductWithProviders(data, { rakuten: createRakutenLookup(appId) });
+    const clientId = await readYahooClientId();
+    if (!clientId) return null;
+    return lookupProductWithProviders(data, { shopping: createYahooShoppingLookup(clientId) });
   });
