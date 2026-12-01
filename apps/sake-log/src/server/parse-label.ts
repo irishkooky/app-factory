@@ -29,6 +29,8 @@ export function parseLabelAnalysis(raw: unknown): LabelAnalysisResult {
     variant: str(r.variant) || base.variant,
     region: str(r.region) || str(r.origin) || base.region,
     tasteHints: taste || base.tasteHints,
+    polishingRatio: base.polishingRatio,
+    volumeMl: base.volumeMl,
   };
 }
 
@@ -41,5 +43,7 @@ export function fallbackLabelAnalysis(reason?: string): LabelAnalysisResult {
     variant: "",
     region: "",
     tasteHints: reason?.trim() ? `（解析失敗: ${reason.trim()}）` : "",
+    polishingRatio: "",
+    volumeMl: "",
   };
 }

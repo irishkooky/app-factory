@@ -1,8 +1,4 @@
-import type { ProductListing } from "../../lib/types.ts";
-import type { ProductLookupProvider } from "./types.ts";
-import { buildProductKeyword } from "./keyword.ts";
-
-export { buildProductKeyword };
+import type { ProductCandidate, ProductLookupProvider } from "./types.ts";
 
 const SEARCH_URL = "https://shopping.yahooapis.jp/ShoppingWebService/V3/itemSearch";
 
@@ -11,10 +7,16 @@ interface YahooHitImage {
   medium?: string;
 }
 
+interface YahooGenre {
+  name?: string;
+}
+
 interface YahooHit {
   name?: string;
   url?: string;
   image?: YahooHitImage;
+  genreCategory?: YahooGenre;
+  parentGenreCategories?: YahooGenre[];
 }
 
 interface YahooSearchResponse {
@@ -30,33 +32,48 @@ function pickThumbnail(hit: YahooHit): string {
   return "";
 }
 
-export function parseYahooItemSearchResponse(json: unknown): ProductListing | null {
-  if (!json || typeof json !== "object") return null;
+function genreNamesOf(hit: YahooHit): string[] {
+  const names: string[] = [];
+  const own = hit.genreCategory?.name;
+  if (typeof own === "string" && own.trim()) names.push(own.trim());
+  if (!Array.isArray(hit.parentGenreCategories)) return names;
+  for (const genre of hit.parentGenreCategories) {
+    const name = genre?.name;
+    if (typeof name === "string" && name.trim()) names.push(name.trim());
+  }
+  return names;
+}
+
+export function parseYahooItemSearchResponse(json: unknown): ProductCandidate[] {
+  if (!json || typeof json !== "object") return [];
   const body = json as YahooSearchResponse;
-  if (body.Error) return null;
-  const first = body.hits?.[0];
-  if (!first) return null;
-  const name = typeof first.name === "string" ? first.name.trim() : "";
-  const pageUrl = typeof first.url === "string" ? first.url.trim() : "";
-  const thumbnailUrl = pickThumbnail(first);
-  if (!name || !pageUrl || !thumbnailUrl) return null;
-  return { name, pageUrl, thumbnailUrl };
+  if (body.Error) return [];
+  const hits = Array.isArray(body.hits) ? body.hits : [];
+  const candidates: ProductCandidate[] = [];
+  for (const hit of hits) {
+    const name = typeof hit?.name === "string" ? hit.name.trim() : "";
+    const pageUrl = typeof hit?.url === "string" ? hit.url.trim() : "";
+    const thumbnailUrl = pickThumbnail(hit ?? {});
+    if (!name || !pageUrl || !thumbnailUrl) continue;
+    candidates.push({ name, pageUrl, thumbnailUrl, genreNames: genreNamesOf(hit) });
+  }
+  return candidates;
 }
 
 export function createYahooShoppingLookup(clientId: string): ProductLookupProvider {
   const appid = clientId.trim();
   return {
-    async search(keyword: string): Promise<ProductListing | null> {
+    async search(keyword: string): Promise<ProductCandidate[]> {
       const q = keyword.trim();
-      if (!q || !appid) return null;
+      if (!q || !appid) return [];
       const url = new URL(SEARCH_URL);
       url.searchParams.set("appid", appid);
       url.searchParams.set("query", q);
-      url.searchParams.set("results", "1");
+      url.searchParams.set("results", "20");
       url.searchParams.set("start", "1");
       url.searchParams.set("image_size", "146");
       const res = await fetch(url.toString(), { signal: AbortSignal.timeout(12_000) });
-      if (!res.ok) return null;
+      if (!res.ok) return [];
       const json = await res.json().catch(() => null);
       return parseYahooItemSearchResponse(json);
     },

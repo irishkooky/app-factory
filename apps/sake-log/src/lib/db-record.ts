@@ -29,7 +29,13 @@ export function normalizeLabel(input: unknown): SakeLabelInfo {
     variant: str("variant"),
     region: str("region"),
     tasteHints: str("tasteHints"),
+    polishingRatio: str("polishingRatio"),
+    volumeMl: str("volumeMl"),
   };
+}
+
+export function isUntriedProductListing(listing: ProductListing | null | undefined): boolean {
+  return listing === undefined;
 }
 
 function readProductListing(value: unknown): ProductListing | null | undefined {

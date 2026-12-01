@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { canRetryAnalysis } from "../lib/analysis-state";
 import { deleteSakeRecord, getSakeRecord, updateSakeRecord } from "../lib/db";
+import { isUntriedProductListing } from "../lib/db-record";
 import { ensureProductListing } from "../lib/product-lookup-client";
 import { startLabelAnalysis, subscribeSakeChanges } from "../lib/run-analysis";
 import type { Dryness, SakeRecord } from "../lib/types";
@@ -42,7 +43,7 @@ export function useEntryDetail(entryId: string | undefined, onClose: () => void)
       return;
     }
     if (!memoFocused.current && !memoWriting.current) setMemo(data.memo);
-    if (data.productListing === undefined && data.analysisStatus === "done") {
+    if (isUntriedProductListing(data.productListing) && data.analysisStatus === "done") {
       void ensureProductListing(data.id);
     }
   }, [entryId]);
