@@ -90,13 +90,12 @@ export function EntryDetailContent({
               <Text span fw={700} size="lg" lh={1.25}>
                 {label.brandName || "銘柄名なし"}
               </Text>
-              {label.brewery ? (
-                <Text span size="sm" c="dimmed" fw={500} lh={1.25}>
-                  {" "}
-                  {label.brewery}
-                </Text>
-              ) : null}
             </Text>
+            {label.brewery ? (
+              <Text size="sm" c="dimmed" fw={500} lh={1.3} lineClamp={1}>
+                {label.brewery}
+              </Text>
+            ) : null}
             <Group gap={6}>
               {label.classification ? (
                 <Badge tt="none" variant="light" color="grape">

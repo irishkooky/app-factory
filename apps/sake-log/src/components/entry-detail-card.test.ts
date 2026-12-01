@@ -121,6 +121,8 @@ testCase("商品があるとき、銘柄と商品とクレジットが1枚のカ
     assert.ok(at >= 0);
   }
   assert.ok(brandAt < breweryAt);
+  assert.ok(card.indexOf("</h2>") < breweryAt);
+  assert.equal(card.slice(card.indexOf("<h2"), card.indexOf("</h2>")).includes("旭酒造"), false);
   assert.ok(breweryAt < badgeAt);
   assert.ok(badgeAt < variantAt);
   assert.ok(variantAt < ruleAt);
