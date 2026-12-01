@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
-  ActionIcon,
-  Affix,
   Box,
   Button,
   Group,
@@ -19,6 +17,7 @@ import {
   VisuallyHidden,
 } from "@mantine/core";
 import { EntryDetailModal } from "../components/EntryDetailModal";
+import { PhotoSpeedDial } from "../components/PhotoSpeedDial";
 import { DrynessScale } from "../components/DrynessScale";
 import { TasteStars } from "../components/TasteStars";
 import { StarRating } from "../components/StarRating";
@@ -68,7 +67,6 @@ export function GalleryPage({ detailEntryId }: GalleryPageProps = {}) {
   const [filter, setFilter] = useState<RatingFilter>("all");
   const [query, setQuery] = useState("");
   const [thumbs, setThumbs] = useState<ThumbMap>({});
-  const inputRef = useRef<HTMLInputElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
   const filterRef = useRef(filter);
   const queryRef = useRef(query);
@@ -206,21 +204,6 @@ export function GalleryPage({ detailEntryId }: GalleryPageProps = {}) {
 
   return (
     <Box mih="100dvh" pb={96} px="sm" pt="md" bg="var(--mantine-color-gray-0)">
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        tabIndex={-1}
-        onChange={(event) => void onPhoto(event)}
-        style={{
-          position: "absolute",
-          width: 1,
-          height: 1,
-          opacity: 0,
-          pointerEvents: "none",
-        }}
-      />
       <Stack gap="md">
         <Group justify="space-between" align="flex-end">
           <div>
@@ -433,21 +416,10 @@ export function GalleryPage({ detailEntryId }: GalleryPageProps = {}) {
       ) : null}
 
       {isSheetOpen(session) || detailEntryId ? null : (
-        <Affix position={{ bottom: 24, right: 20 }}>
-          <ActionIcon
-            size={58}
-            radius="xl"
-            variant="filled"
-            color="grape"
-            aria-label="写真を撮る"
-            loading={session.phase === "preparing"}
-            onClick={() => inputRef.current?.click()}
-          >
-            <Text size="xl" c="white" lh={1}>
-              ＋
-            </Text>
-          </ActionIcon>
-        </Affix>
+        <PhotoSpeedDial
+          busy={session.phase === "preparing"}
+          onPhoto={(event) => void onPhoto(event)}
+        />
       )}
     </Box>
   );
