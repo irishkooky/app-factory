@@ -5,6 +5,8 @@ export interface SakeLabelInfo {
   variant: string;
   region: string;
   tasteHints: string;
+  polishingRatio: string;
+  volumeMl: string;
 }
 
 export const EMPTY_LABEL: SakeLabelInfo = {
@@ -14,6 +16,8 @@ export const EMPTY_LABEL: SakeLabelInfo = {
   variant: "",
   region: "",
   tasteHints: "",
+  polishingRatio: "",
+  volumeMl: "",
 };
 
 export type AnalysisStatus = "pending" | "done" | "failed";

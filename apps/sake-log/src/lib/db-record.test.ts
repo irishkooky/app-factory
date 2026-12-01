@@ -34,6 +34,8 @@ assert.equal(legacy.rating, 4);
 assert.equal(legacy.dryness, null);
 assert.equal(legacy.memo, "");
 assert.equal(legacy.label.variant, "");
+assert.equal(legacy.label.polishingRatio, "");
+assert.equal(legacy.label.volumeMl, "");
 
 const legacyNoVariant = validateStoredRecord(
   stored({

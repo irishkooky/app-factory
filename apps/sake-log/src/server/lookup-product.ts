@@ -1,12 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { buildProductKeyword, createYahooShoppingLookup } from "./product-lookup/yahoo.ts";
 import type { ProductListing } from "../lib/types.ts";
-import type { ProductLookupProvider } from "./product-lookup/types.ts";
+import { buildSearchKeyword, pickProductListing } from "./product-lookup/match.ts";
+import type { ProductLookupProvider, ProductMatchQuery } from "./product-lookup/types.ts";
+import { createYahooShoppingLookup } from "./product-lookup/yahoo.ts";
 
-export interface LookupProductInput {
-  brandName: string;
-  variant: string;
-}
+export interface LookupProductInput extends ProductMatchQuery {}
 
 async function readYahooClientId(): Promise<string | null> {
   const { env } = await import("cloudflare:workers");
@@ -15,17 +13,22 @@ async function readYahooClientId(): Promise<string | null> {
   return id.trim();
 }
 
-/** テストや差し替え用にプロバイダを注入できる */
+function emptyQuery(): ProductMatchQuery {
+  return { brandName: "", classification: "", variant: "", polishingRatio: "", volumeMl: "" };
+}
+
+/** テストや差し替え用にプロバイダを注入できる。検索は1回だけで、0件でも銘柄だけに落とさない */
 export async function lookupProductWithProviders(
   input: LookupProductInput,
   providers: { shopping?: ProductLookupProvider },
 ): Promise<ProductListing | null> {
-  const keyword = buildProductKeyword(input.brandName, input.variant);
+  const keyword = buildSearchKeyword(input);
   if (!keyword) return null;
   const shopping = providers.shopping;
   if (!shopping) return null;
   try {
-    return await shopping.search(keyword);
+    const candidates = await shopping.search(keyword);
+    return pickProductListing(input, candidates);
   } catch {
     return null;
   }
@@ -33,11 +36,15 @@ export async function lookupProductWithProviders(
 
 function validateInput(data: LookupProductInput): LookupProductInput {
   const raw: unknown = data;
-  if (!raw || typeof raw !== "object") return { brandName: "", variant: "" };
-  const r = raw as Record<string, unknown>;
+  if (!raw || typeof raw !== "object") return emptyQuery();
+  const record = raw as Record<string, unknown>;
+  const str = (key: string) => (typeof record[key] === "string" ? record[key] : "");
   return {
-    brandName: typeof r.brandName === "string" ? r.brandName : "",
-    variant: typeof r.variant === "string" ? r.variant : "",
+    brandName: str("brandName"),
+    classification: str("classification"),
+    variant: str("variant"),
+    polishingRatio: str("polishingRatio"),
+    volumeMl: str("volumeMl"),
   };
 }
 

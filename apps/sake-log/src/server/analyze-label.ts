@@ -17,7 +17,9 @@ const PROMPT = `あなたは日本酒ラベル画像の読み取り担当です�
 - classification は特定名称（例: 純米大吟醸、本醸造 など）
 - variant は種類・限定表記（ひやおろし、生酒、夏酒など。ラベルに無ければ空文字）
 - region は産地（都道府県や地域名）
-- tasteHints は味わいの短いメモ候補（甘口・辛口・フルーティなど、1〜2文）`;
+- tasteHints は味わいの短いメモ候補（甘口・辛口・フルーティなど、1〜2文）
+- polishingRatio はラベルに印刷された精米歩合だけ。無ければ空。推測しない
+- volumeMl はラベルに印刷された容量だけ。無ければ空。推測しない`;
 
 const SCHEMA = {
   type: "OBJECT",
@@ -28,8 +30,19 @@ const SCHEMA = {
     variant: { type: "STRING" },
     region: { type: "STRING" },
     tasteHints: { type: "STRING" },
+    polishingRatio: { type: "STRING" },
+    volumeMl: { type: "STRING" },
   },
-  required: ["brandName", "brewery", "classification", "variant", "region", "tasteHints"],
+  required: [
+    "brandName",
+    "brewery",
+    "classification",
+    "variant",
+    "region",
+    "tasteHints",
+    "polishingRatio",
+    "volumeMl",
+  ],
 };
 
 function validateInput(data: AnalyzeLabelInput): AnalyzeLabelInput {
