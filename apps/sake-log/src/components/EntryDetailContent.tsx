@@ -84,11 +84,20 @@ export function EntryDetailContent({
       ) : null}
 
       {record.analysisStatus === "done" ? (
-        <Paper withBorder radius="md" p="md">
-          <Stack gap="xs">
-            <Title order={2}>{label.brandName || "銘柄名なし"}</Title>
-            {label.brewery ? <Text>{label.brewery}</Text> : null}
-            <Group gap="xs">
+        <Paper withBorder radius="md" p="sm">
+          <Stack gap={4}>
+            <Text component="h2" lh={1.25} style={{ margin: 0, overflowWrap: "anywhere" }}>
+              <Text span fw={700} size="lg" lh={1.25}>
+                {label.brandName || "銘柄名なし"}
+              </Text>
+              {label.brewery ? (
+                <Text span size="sm" c="dimmed" fw={500} lh={1.25}>
+                  {" "}
+                  {label.brewery}
+                </Text>
+              ) : null}
+            </Text>
+            <Group gap={6}>
               {label.classification ? (
                 <Badge tt="none" variant="light" color="grape">
                   {label.classification}
@@ -105,12 +114,13 @@ export function EntryDetailContent({
                 </Badge>
               ) : null}
             </Group>
-            {label.tasteHints ? (
-              <Text size="sm" c="dimmed">
+            {listing ? (
+              <ProductCard listing={listing} tasteHints={label.tasteHints} />
+            ) : label.tasteHints ? (
+              <Text size="xs" c="dimmed" style={{ overflowWrap: "anywhere" }}>
                 {label.tasteHints}
               </Text>
             ) : null}
-            {listing ? <ProductCard listing={listing} /> : null}
           </Stack>
         </Paper>
       ) : null}

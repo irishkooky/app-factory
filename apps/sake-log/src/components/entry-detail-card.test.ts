@@ -123,12 +123,12 @@ testCase("商品があるとき、銘柄と商品とクレジットが1枚のカ
   assert.ok(brandAt < breweryAt);
   assert.ok(breweryAt < badgeAt);
   assert.ok(badgeAt < variantAt);
-  assert.ok(variantAt < hintsAt);
-  assert.ok(hintsAt < ruleAt);
+  assert.ok(variantAt < ruleAt);
   assert.ok(ruleAt < photoAt);
   assert.ok(photoAt < nameAt);
   assert.ok(nameAt < linkAt);
-  assert.ok(linkAt < creditAt);
+  assert.ok(linkAt < hintsAt);
+  assert.ok(hintsAt < creditAt);
   assert.equal(card.split('role="separator"').length - 1, 1);
 });
 
@@ -139,6 +139,7 @@ testCase("商品が null のとき、銘柄カードだけで区切りもクレ�
   assert.ok(card.includes("旭酒造"));
   assert.ok(card.includes("純米大吟醸"));
   assert.ok(card.includes("ひやおろし"));
+  assert.ok(card.includes("香りが高い"));
   assert.equal(card.includes('role="separator"'), false);
   assert.equal(card.includes("商品ページを見る"), false);
   assert.equal(card.includes("Webサービス by Yahoo! JAPAN"), false);
@@ -151,6 +152,7 @@ testCase("商品が未取得のとき、銘柄カードだけで区切りもク�
   const html = renderDetail(undefined);
   const card = paperInner(html);
   assert.ok(card.includes("獺祭"));
+  assert.ok(card.includes("香りが高い"));
   assert.equal(card.includes('role="separator"'), false);
   assert.equal(card.includes("商品ページを見る"), false);
   assert.equal(card.includes("Webサービス by Yahoo! JAPAN"), false);
