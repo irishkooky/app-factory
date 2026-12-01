@@ -110,11 +110,10 @@ export function EntryDetailContent({
                 {label.tasteHints}
               </Text>
             ) : null}
+            {listing ? <ProductCard listing={listing} /> : null}
           </Stack>
         </Paper>
       ) : null}
-
-      {listing ? <ProductCard listing={listing} /> : null}
 
       {canRetryAnalysis(record.analysisStatus) ? (
         <Stack gap={6}>
