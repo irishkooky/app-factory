@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   ActionIcon,
   Affix,
@@ -18,6 +18,7 @@ import {
   Title,
   VisuallyHidden,
 } from "@mantine/core";
+import { EntryDetailModal } from "../components/EntryDetailModal";
 import { DrynessScale } from "../components/DrynessScale";
 import { TasteStars } from "../components/TasteStars";
 import { StarRating } from "../components/StarRating";
@@ -38,8 +39,12 @@ import { startLabelAnalysis, subscribeSakeChanges } from "../lib/run-analysis";
 import type { Dryness, RatingFilter, SakeRecord } from "../lib/types";
 
 export const Route = createFileRoute("/")({
-  component: GalleryPage,
+  component: () => null,
 });
+
+export interface GalleryPageProps {
+  detailEntryId?: string;
+}
 
 type ThumbMap = Record<string, string>;
 
@@ -54,7 +59,8 @@ function releaseReplacedPreview(
   if (previous && previous !== next) URL.revokeObjectURL(previous.previewUrl);
 }
 
-function GalleryPage() {
+export function GalleryPage({ detailEntryId }: GalleryPageProps = {}) {
+  const navigate = useNavigate();
   const sessionRef = useRef<CaptureSession<PreparedSakeImages>>({ phase: "idle" });
   const [session, setSession] = useState(sessionRef.current);
   const [records, setRecords] = useState<SakeRecord[]>([]);
@@ -262,11 +268,23 @@ function GalleryPage() {
         ) : (
           <SimpleGrid cols={3} spacing={4}>
             {visible.map((record) => (
-              <Link
+              <Box
                 key={record.id}
-                to="/entry/$entryId"
-                params={{ entryId: record.id }}
-                style={{ textDecoration: "none", color: "inherit" }}
+                component="button"
+                type="button"
+                onClick={() =>
+                  void navigate({ to: "/entry/$entryId", params: { entryId: record.id } })
+                }
+                style={{
+                  display: "block",
+                  width: "100%",
+                  padding: 0,
+                  border: "none",
+                  background: "transparent",
+                  cursor: "pointer",
+                  textAlign: "inherit",
+                  color: "inherit",
+                }}
               >
                 <Box
                   pos="relative"
@@ -308,7 +326,7 @@ function GalleryPage() {
                     </Text>
                   </Box>
                 </Box>
-              </Link>
+              </Box>
             ))}
           </SimpleGrid>
         )}
@@ -406,7 +424,15 @@ function GalleryPage() {
         </Stack>
       </Modal>
 
-      {isSheetOpen(session) ? null : (
+      {detailEntryId ? (
+        <EntryDetailModal
+          entryId={detailEntryId}
+          opened
+          onClose={() => void navigate({ to: "/" })}
+        />
+      ) : null}
+
+      {isSheetOpen(session) || detailEntryId ? null : (
         <Affix position={{ bottom: 24, right: 20 }}>
           <ActionIcon
             size={58}

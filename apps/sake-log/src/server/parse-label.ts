@@ -26,6 +26,7 @@ export function parseLabelAnalysis(raw: unknown): LabelAnalysisResult {
     brandName: str(r.brandName) || str(r.brand_name) || base.brandName,
     brewery: str(r.brewery) || str(r.brewery_name) || base.brewery,
     classification: str(r.classification) || str(r.sake_type) || base.classification,
+    variant: str(r.variant) || base.variant,
     region: str(r.region) || str(r.origin) || base.region,
     tasteHints: taste || base.tasteHints,
   };
@@ -37,6 +38,7 @@ export function fallbackLabelAnalysis(reason?: string): LabelAnalysisResult {
     brandName: "",
     brewery: "",
     classification: "",
+    variant: "",
     region: "",
     tasteHints: reason?.trim() ? `（解析失敗: ${reason.trim()}）` : "",
   };

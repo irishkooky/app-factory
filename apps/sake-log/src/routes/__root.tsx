@@ -1,7 +1,8 @@
 import "@mantine/core/styles.css";
 
 import type { ReactNode } from "react";
-import { Outlet, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { Outlet, createRootRoute, HeadContent, Scripts, useMatch } from "@tanstack/react-router";
+import { GalleryPage } from "./index";
 import { ColorSchemeScript, MantineProvider, mantineHtmlProps } from "@mantine/core";
 import { theme } from "../theme";
 
@@ -24,8 +25,13 @@ export const Route = createRootRoute({
 });
 
 function RootComponent() {
+  const entryMatch = useMatch({ from: "/entry/$entryId", shouldThrow: false });
+  const indexMatch = useMatch({ from: "/", shouldThrow: false });
+  const showGallery = Boolean(indexMatch || entryMatch);
+
   return (
     <RootDocument>
+      {showGallery ? <GalleryPage detailEntryId={entryMatch?.params.entryId} /> : null}
       <Outlet />
     </RootDocument>
   );

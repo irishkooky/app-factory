@@ -2,6 +2,7 @@ import { transitionAnalysis } from "./analysis-state.ts";
 import { blobToBase64 } from "./blob.ts";
 import { getSakeRecord, updateSakeRecord } from "./db.ts";
 import { analyzeSakeLabel } from "../server/analyze-label";
+import { ensureProductListing } from "./product-lookup-client.ts";
 
 const inflight = new Set<string>();
 const listeners = new Set<() => void>();
@@ -11,8 +12,12 @@ export function subscribeSakeChanges(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-function emit(): void {
+export function notifySakeChanges(): void {
   for (const listener of listeners) listener();
+}
+
+function emit(): void {
+  notifySakeChanges();
 }
 
 function errorMessage(err: unknown): string {
@@ -27,14 +32,16 @@ export async function startLabelAnalysis(id: string): Promise<void> {
     const current = await getSakeRecord(id);
     if (!current) return;
     const begun = transitionAnalysis(current, { type: "begin" });
-    await updateSakeRecord(id, begun);
+    await updateSakeRecord(id, { ...begun, productListing: undefined });
     emit();
     const imageBase64 = await blobToBase64(current.image);
     const label = await analyzeSakeLabel({
       data: { imageBase64, mimeType: current.imageMime },
     });
     const done = transitionAnalysis(begun, { type: "succeed" });
-    await updateSakeRecord(id, { ...done, label });
+    await updateSakeRecord(id, { ...done, label, productListing: undefined });
+    emit();
+    await ensureProductListing(id);
   } catch (err) {
     const latest = await getSakeRecord(id);
     if (latest) {

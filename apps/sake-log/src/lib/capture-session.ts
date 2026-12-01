@@ -169,6 +169,7 @@ function freshRecord(draft: CaptureDraft): SakeRecord {
     label: EMPTY_LABEL,
     analysisStatus: "pending",
     analysisError: "",
+    productListing: undefined,
     imageMime: "image/jpeg",
     thumbMime: "image/jpeg",
     image: new Blob(),
