@@ -17,7 +17,7 @@ import {
   VisuallyHidden,
 } from "@mantine/core";
 import { EntryDetailModal } from "../components/EntryDetailModal";
-import { PhotoSpeedDial } from "../components/PhotoSpeedDial";
+import { PhotoAddButton } from "../components/PhotoAddButton";
 import { DrynessScale } from "../components/DrynessScale";
 import { TasteStars } from "../components/TasteStars";
 import { StarRating } from "../components/StarRating";
@@ -416,7 +416,7 @@ export function GalleryPage({ detailEntryId }: GalleryPageProps = {}) {
       ) : null}
 
       {isSheetOpen(session) || detailEntryId ? null : (
-        <PhotoSpeedDial
+        <PhotoAddButton
           busy={session.phase === "preparing"}
           onPhoto={(event) => void onPhoto(event)}
         />
