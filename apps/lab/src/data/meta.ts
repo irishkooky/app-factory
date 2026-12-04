@@ -111,6 +111,12 @@ export const META: Record<string, AppMeta> = {
     category: 'tool',
     tags: ['Qwen', 'LLM', '比較', 'コスト'],
   },
+  shiori: {
+    title: 'しおり',
+    description: '読みやすさを大切にした AI チャット。長いコードや文書は横のノート欄に開き、会話は棚ごとにメモ付きでまとめられる。Claude Opus 5.5 が応答。',
+    category: 'tool',
+    tags: ['AI', 'Claude', 'チャット'],
+  },
   'sake-log': {
     title: '日本酒ログ',
     description: 'ラベル写真と星だけで飲んだ日本酒を残す。銘柄は Gemini がラベルから読み取る。',

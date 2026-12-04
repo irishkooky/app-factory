@@ -1,0 +1,250 @@
+:root {
+  --paper: #f7f5f0;
+  --paper-deep: #efece4;
+  --ink: #2b2a27;
+  --line: #e3dfd5;
+  --accent: var(--mantine-color-indigo-6);
+  --serif: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.shell {
+  display: flex;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* しおりのマーク（独自の図形） */
+.mark {
+  display: inline-block;
+  width: 12px;
+  height: 20px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+.mark-lg {
+  width: 18px;
+  height: 30px;
+  margin-bottom: 12px;
+}
+.brand {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: 0.08em;
+}
+
+.sidebar {
+  width: 268px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--paper-deep);
+  border-right: 1px solid var(--line);
+}
+.mantine-Drawer-body .sidebar {
+  width: 100%;
+  height: 100dvh;
+  border-right: none;
+}
+.side-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--mantine-color-dimmed);
+  padding: 6px 12px 4px;
+}
+.sidebar .mantine-NavLink-root {
+  border-radius: var(--mantine-radius-md);
+}
+.sidebar .mantine-NavLink-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.topbar {
+  min-height: 52px;
+  padding: 8px 20px;
+}
+.shelf-chip {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  flex-shrink: 0;
+  font-size: 13px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+
+.column {
+  width: 100%;
+  max-width: 740px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+.thread {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 0 32px;
+}
+.composer-wrap {
+  padding-bottom: 16px;
+}
+.composer {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 12px 12px 10px 16px;
+  box-shadow: 0 1px 2px rgba(40, 35, 20, 0.04), 0 6px 24px rgba(40, 35, 20, 0.05);
+}
+.composer textarea {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding-bottom: 12vh;
+}
+.hello {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(24px, 4vw, 34px);
+  line-height: 1.4;
+}
+.suggestion {
+  cursor: pointer;
+  font-weight: 400;
+  background: #fff;
+  border-color: var(--line);
+  color: var(--ink);
+}
+.suggestion:hover {
+  background: var(--paper-deep);
+}
+
+.msg-user {
+  align-self: flex-end;
+  max-width: 85%;
+  background: var(--paper-deep);
+  border-radius: 16px;
+  padding: 10px 16px;
+}
+.msg-assistant {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.reading {
+  font-family: var(--serif);
+  font-size: 16.5px;
+  line-height: 1.95;
+  letter-spacing: 0.02em;
+}
+.reading p {
+  margin: 0 0 0.9em;
+}
+.reading > :last-child,
+.reading > :last-child > :last-child {
+  margin-bottom: 0;
+}
+.reading pre,
+.reading code {
+  font-size: 13.5px;
+  letter-spacing: 0;
+}
+.reading pre {
+  background: #fff !important;
+  border: 1px solid var(--line);
+}
+.msg-actions {
+  opacity: 0.6;
+}
+.msg-actions:hover {
+  opacity: 1;
+}
+
+.note-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 420px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color 120ms, box-shadow 120ms;
+}
+.note-card:hover,
+.note-card.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--mantine-color-indigo-0);
+}
+.note-card-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--mantine-color-indigo-0);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.note-panel {
+  width: min(48vw, 760px);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #fff;
+  border-left: 1px solid var(--line);
+}
+.mantine-Drawer-body .note-panel {
+  width: 100%;
+  height: 92dvh;
+  border-left: none;
+}
+.note-head {
+  min-height: 52px;
+  padding: 8px 12px 8px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.note-body {
+  flex: 1;
+}
+.note-code {
+  margin: 0;
+  padding: 20px;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: pre;
+}
+.note-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}
