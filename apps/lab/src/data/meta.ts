@@ -57,6 +57,12 @@ export const META: Record<string, AppMeta> = {
     category: 'demo',
     tags: ['認証', 'Clerk', 'Convex'],
   },
+  hanashi: {
+    title: 'Hanashi（AIチャット）',
+    description: 'Googleログインで使うAIチャット。会話一覧、ストリーミング応答、Markdown表示、モデル切り替えに対応。',
+    category: 'tool',
+    tags: ['AI', 'Claude', 'Clerk', 'Convex'],
+  },
   'cash-forecast': {
     title: '残高予測',
     description: '基準残高と毎月の入出金予定から、12ヶ月先までの残高推移を可視化する。',
