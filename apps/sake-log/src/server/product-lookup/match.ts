@@ -116,21 +116,41 @@ function listingOf(candidate: ProductCandidate): ProductListing | null {
   return { name, pageUrl, thumbnailUrl };
 }
 
+interface ScoredListing {
+  listing: ProductListing;
+  score: number;
+  volumeMatch: boolean;
+}
+
+// 候補がすべて同一商品（正規化した商品名が一致）なら先頭を返す。別商品が混ざれば null。
+function sameProductOrNull(entries: ScoredListing[]): ProductListing | null {
+  const first = entries[0];
+  if (!first) return null;
+  const name = compact(first.listing.name);
+  return entries.every((entry) => compact(entry.listing.name) === name) ? first.listing : null;
+}
+
 export function pickProductListing(
   query: ProductMatchQuery,
   candidates: ProductCandidate[],
 ): ProductListing | null {
   const labelVolume = normalizeVolumeMl(query.volumeMl);
-  let best: { listing: ProductListing; score: number; volumeMatch: boolean } | null = null;
+  const shown: ScoredListing[] = [];
   for (const candidate of candidates) {
     const score = scoreProductCandidate(query, candidate);
     if (score === null || score < SHOW_THRESHOLD) continue;
     const listing = listingOf(candidate);
     if (!listing) continue;
     const volumeMatch = Boolean(labelVolume) && extractVolumeMl(candidate.name) === labelVolume;
-    if (!best || score > best.score || (score === best.score && volumeMatch && !best.volumeMatch)) {
-      best = { listing, score, volumeMatch };
-    }
+    shown.push({ listing, score, volumeMatch });
   }
-  return best?.listing ?? null;
+  if (shown.length < 1) return null;
+
+  const topScore = Math.max(...shown.map((entry) => entry.score));
+  const tied = shown.filter((entry) => entry.score === topScore);
+  const same = sameProductOrNull(tied);
+  if (same) return same;
+
+  // 別商品が同点で並ぶ。容量一致で1商品に絞れるときだけ採用し、Yahoo の並び順には頼らない。
+  return sameProductOrNull(tied.filter((entry) => entry.volumeMatch));
 }

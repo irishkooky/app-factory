@@ -212,3 +212,65 @@ testCase("種類の字が無ければ容量でも歩合でもない最長トー�
     "光栄菊 秋あがり",
   );
 });
+
+testCase(
+  "(a) 最高点が同点の別商品が2件。容量でも区別できない。Yahoo の先頭（売れ筋）は採らず null。",
+  () => {
+    const label = query({ brandName: "獺祭", classification: "純米大吟醸", variant: "生酒" });
+    const seller = candidate("獺祭 純米大吟醸 生酒 蔵元限定 720ml");
+    const other = candidate("獺祭 純米大吟醸 生酒 寒造早槽 720ml");
+    assert.equal(scoreProductCandidate(label, seller), 95);
+    assert.equal(scoreProductCandidate(label, other), 95);
+    assert.equal(pickProductListing(label, [seller, other]), null);
+    assert.equal(pickProductListing({ ...label, volumeMl: "720" }, [seller, other]), null);
+  },
+);
+
+testCase("(b) 明確に最高点の候補が1件なら、先頭でなくても表示する。", () => {
+  const label = query({ brandName: "獺祭", classification: "純米大吟醸", variant: "生酒" });
+  const runnerUp = candidate("獺祭 生酒 720ml");
+  const top = candidate("獺祭 純米大吟醸 生酒 720ml");
+  assert.equal(scoreProductCandidate(label, runnerUp), 70);
+  assert.equal(scoreProductCandidate(label, top), 95);
+  assert.equal(pickProductListing(label, [runnerUp, top])?.name, top.name);
+});
+
+testCase("(c) 全候補が 60 未満なら、同点が複数あっても null（従来どおり）。", () => {
+  const label = query({ brandName: "獺祭" });
+  const a = candidate("獺祭 純米大吟醸45");
+  const b = candidate("獺祭 純米大吟醸50");
+  assert.equal(scoreProductCandidate(label, a), 20);
+  assert.equal(scoreProductCandidate(label, b), 20);
+  assert.equal(pickProductListing(label, [a, b]), null);
+});
+
+testCase("同点の別商品のうち容量一致が1件だけなら、それを採用する。順序に依らない。", () => {
+  const label = query({
+    brandName: "獺祭",
+    classification: "純米大吟醸",
+    variant: "生酒",
+    volumeMl: "720",
+  });
+  const large = candidate("獺祭 純米大吟醸 生酒 1800ml");
+  const small = candidate("獺祭 純米大吟醸 生酒 720ml");
+  assert.equal(pickProductListing(label, [large, small])?.name, small.name);
+  assert.equal(pickProductListing(label, [small, large])?.name, small.name);
+  // 容量一致が別商品で2件あれば絞れないので null。
+  const otherSmall = candidate("獺祭 純米大吟醸 生酒 寒造早槽 720ml");
+  assert.equal(pickProductListing(label, [large, small, otherSmall]), null);
+});
+
+testCase("同点でも正規化した商品名が同じなら同一商品の重複出品。先頭を表示する。", () => {
+  const label = query({ brandName: "獺祭", classification: "純米大吟醸", variant: "生酒" });
+  const first: ProductCandidate = {
+    ...candidate("獺祭 純米大吟醸 生酒 720ml"),
+    pageUrl: "https://store.shopping.yahoo.co.jp/shop-a/item.html",
+  };
+  // 全角スペース・全角英数字・大文字は NFKC と小文字化と空白除去で同じ名前になる。
+  const duplicate: ProductCandidate = {
+    ...candidate("獺祭　純米大吟醸生酒 ７２０ＭＬ"),
+    pageUrl: "https://store.shopping.yahoo.co.jp/shop-b/item.html",
+  };
+  assert.equal(scoreProductCandidate(label, duplicate), 95);
+  assert.equal(pickProductListing(label, [first, duplicate])?.pageUrl, first.pageUrl);
+});
