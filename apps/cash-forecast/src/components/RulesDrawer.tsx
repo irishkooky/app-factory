@@ -18,6 +18,8 @@ import type { Doc } from '../../convex/_generated/dataModel'
 import type { Kind } from '../lib/money'
 import { KindYen, kindTone } from './Amount'
 import type { RulePreset } from '../lib/rulePresets'
+import { addMonths, formatMonthLabel, monthOf, todayJST } from '../lib/date'
+import { upsertRuleChange, type RuleDayChange } from '../lib/ruleSchedule'
 import { notifyDeleted, notifyError, notifySaved } from '../lib/notify'
 import { UpgradeButton, usePlan } from './BillingControls'
 import { useConfirm } from './ConfirmDialog'
@@ -138,6 +140,11 @@ function RulesDrawerContent({
                       {rule.endDate ? `（${rule.endDate}まで）` : ''}
                       {rule.closingDay !== undefined ? `・締め${rule.closingDay}日` : ''}
                     </span>
+                    {(rule.changes ?? []).map((change) => (
+                      <span key={change.fromMonth} className="text-xs text-muted">
+                        {formatRuleChange(change)}
+                      </span>
+                    ))}
                   </div>
                   <div className="flex shrink-0 gap-2">
                     <Button variant="tertiary" size="sm" onPress={() => handleEdit(rule)}>
@@ -168,6 +175,12 @@ function RulesDrawerContent({
   )
 }
 
+function formatRuleChange(change: RuleDayChange): string {
+  return `${formatMonthLabel(change.fromMonth)}から毎月${change.dayOfMonth}日${
+    change.closingDay !== undefined ? `・締め${change.closingDay}日` : ''
+  }`
+}
+
 function RuleForm({
   rule,
   preset,
@@ -190,6 +203,7 @@ function RuleForm({
   const [dayOfMonth, setDayOfMonth] = useState<number | undefined>(rule?.dayOfMonth ?? preset?.dayOfMonth ?? 1)
   const [endDate, setEndDate] = useState(rule?.endDate ?? '')
   const [closingDay, setClosingDay] = useState<number | undefined>(rule?.closingDay)
+  const [changes, setChanges] = useState<RuleDayChange[]>(rule?.changes ?? [])
 
   const [errors, setErrors] = useState<{ name?: string; amount?: string; dayOfMonth?: string; closingDay?: string }>({})
 
@@ -245,6 +259,10 @@ function RuleForm({
         dayOfMonth: Math.round(dayOfMonth),
         endDate: endDate.length > 0 ? endDate : undefined,
         closingDay: closingDay !== undefined ? Math.round(closingDay) : undefined,
+        // 締め日を外したら、変更側の締め日も意味が無いので落とす
+        changes: changes.map((c) =>
+          closingDay !== undefined ? c : { fromMonth: c.fromMonth, dayOfMonth: c.dayOfMonth },
+        ),
       }
       if (rule) {
         await updateRule({ id: rule._id, ...args })
@@ -370,6 +388,15 @@ function RuleForm({
         </p>
       </div>
 
+      {rule && (
+        <RuleChangesField
+          changes={changes}
+          onChange={setChanges}
+          hasClosingDay={closingDay !== undefined}
+          isDisabled={submitting}
+        />
+      )}
+
       <div className="mt-2 flex justify-between">
         <Button variant="tertiary" onPress={onCancel} isDisabled={submitting}>
           キャンセル
@@ -380,5 +407,112 @@ function RuleForm({
         </Button>
       </div>
     </form>
+  )
+}
+
+/** 「◯月から変更」: 既存の変更の一覧と削除、開始月と新しい日の追加。保存はフォームの「保存」でまとめて行う。 */
+function RuleChangesField({
+  changes,
+  onChange,
+  hasClosingDay,
+  isDisabled,
+}: {
+  changes: RuleDayChange[]
+  onChange: (changes: RuleDayChange[]) => void
+  hasClosingDay: boolean
+  isDisabled: boolean
+}) {
+  const [fromMonth, setFromMonth] = useState(() => addMonths(monthOf(todayJST()), 1))
+  const [day, setDay] = useState<number | undefined>(undefined)
+  const [closing, setClosing] = useState<number | undefined>(undefined)
+  const [error, setError] = useState<string | undefined>(undefined)
+
+  const isDay = (n: number | undefined): n is number => n !== undefined && Number.isInteger(n) && n >= 1 && n <= 31
+
+  const handleAdd = () => {
+    if (!/^\d{4}-\d{2}$/.test(fromMonth)) return setError('開始月を選んでください')
+    if (!isDay(day)) return setError('日は1から31の整数で入力してください')
+    if (hasClosingDay && closing !== undefined && !isDay(closing)) {
+      return setError('締め日は1から31の整数で入力してください')
+    }
+    onChange(
+      upsertRuleChange(changes, {
+        fromMonth,
+        dayOfMonth: day,
+        ...(hasClosingDay && closing !== undefined ? { closingDay: closing } : {}),
+      }),
+    )
+    setDay(undefined)
+    setClosing(undefined)
+    setError(undefined)
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-sm">◯月から変更（任意）</span>
+      {changes.map((change) => (
+        <div key={change.fromMonth} className="flex items-center justify-between gap-2 text-sm">
+          <span>{formatRuleChange(change)}</span>
+          <Button
+            variant="tertiary"
+            size="sm"
+            isDisabled={isDisabled}
+            onPress={() => onChange(changes.filter((c) => c.fromMonth !== change.fromMonth))}
+          >
+            削除
+          </Button>
+        </div>
+      ))}
+      <div className="flex items-end gap-2">
+        <label className="flex flex-1 flex-col gap-1.5 text-sm">
+          開始月
+          <input
+            type="month"
+            disabled={isDisabled}
+            value={fromMonth}
+            onChange={(e) => setFromMonth(e.target.value)}
+            className="rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+          />
+        </label>
+        <NumberField
+          className="w-20"
+          isDisabled={isDisabled}
+          minValue={1}
+          maxValue={31}
+          value={day ?? Number.NaN}
+          onChange={(v) => setDay(Number.isNaN(v) ? undefined : v)}
+        >
+          <Label>日</Label>
+          <NumberField.Group>
+            <NumberField.Input className="flex-1" />
+          </NumberField.Group>
+        </NumberField>
+        {hasClosingDay && (
+          <NumberField
+            className="w-20"
+            isDisabled={isDisabled}
+            minValue={1}
+            maxValue={31}
+            value={closing ?? Number.NaN}
+            onChange={(v) => setClosing(Number.isNaN(v) ? undefined : v)}
+          >
+            <Label>締め日</Label>
+            <NumberField.Group>
+              <NumberField.Input className="flex-1" />
+            </NumberField.Group>
+          </NumberField>
+        )}
+        <Button variant="secondary" onPress={handleAdd} isDisabled={isDisabled}>
+          追加
+        </Button>
+      </div>
+      {error ? (
+        <p className="text-xs text-danger">{error}</p>
+      ) : (
+        <p className="text-xs text-muted">
+          例: 2月から26日に変わる引き落とし。{hasClosingDay ? '締め日は空なら今の締め日のまま。' : ''}保存で反映されます
+        </p>
+      )}
+    </div>
   )
 }
