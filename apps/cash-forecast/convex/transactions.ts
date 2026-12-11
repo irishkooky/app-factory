@@ -2,7 +2,8 @@ import { query, mutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import { assertAmount, assertDateString, assertMonthString, assertName, assertOptionalName } from "./validate";
 import { requirePro } from "./billing";
-import { addMonthsToDateClamped, clampedDateInMonth, todayJST } from "../src/lib/date";
+import { addMonthsToDateClamped, todayJST } from "../src/lib/date";
+import { ruleOccurrenceDate } from "../src/lib/ruleSchedule";
 import { computeReparent } from "../src/lib/reparentBreakdown";
 import {
   computeReparentToRuleAddon,
@@ -388,7 +389,7 @@ export const reparentBreakdownLineToRuleAddon = mutation({
     assertMonthString(ruleMonth);
     assertDateString(expectedRuleDate, "日付");
 
-    const ruleDate = clampedDateInMonth(ruleMonth, rule.dayOfMonth);
+    const ruleDate = ruleOccurrenceDate(rule, ruleMonth);
     if (ruleDate !== expectedRuleDate) {
       throw new ConvexError("移動先のルール月が変わっています。画面を開き直してください");
     }
@@ -657,7 +658,7 @@ export const reparentAddonToRuleMonth = mutation({
     assertMonthString(ruleMonth);
     assertDateString(expectedRuleDate, "日付");
 
-    const ruleDate = clampedDateInMonth(ruleMonth, rule.dayOfMonth);
+    const ruleDate = ruleOccurrenceDate(rule, ruleMonth);
     if (ruleDate !== expectedRuleDate) {
       throw new ConvexError("移動先のルール月が変わっています。画面を開き直してください");
     }

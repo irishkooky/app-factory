@@ -785,3 +785,168 @@ describe("buildForecast: closingDay（締め日）と periodLabel", () => {
     expect(row?.periodLabel).toBeUndefined();
   });
 });
+
+describe("buildForecast: ◯月からの日付変更（changes）", () => {
+  const smbc = () =>
+    makeRule({
+      name: "三井住友",
+      kind: "expense",
+      amount: 50_000,
+      dayOfMonth: 10,
+      changes: [{ fromMonth: "2027-02", dayOfMonth: 26 }],
+    });
+
+  it("変更月の前は10日、変更月以降は26日に仮想行が出る", () => {
+    const rule = smbc();
+    const rows = buildForecast({
+      anchorDate: "2026-12-01",
+      anchorBalance: 0,
+      threshold: 0,
+      rules: [rule],
+      transactions: [],
+      horizonEnd: "2027-03-31",
+    });
+    expect(rows.map((r) => [r.ruleMonth, r.date])).toEqual([
+      ["2026-12", "2026-12-10"],
+      ["2027-01", "2027-01-10"],
+      ["2027-02", "2027-02-26"],
+      ["2027-03", "2027-03-26"],
+    ]);
+  });
+
+  it("変更後の31日は2月に28日へクランプされる", () => {
+    const rule = makeRule({
+      name: "積立",
+      kind: "expense",
+      amount: 1000,
+      dayOfMonth: 10,
+      changes: [{ fromMonth: "2027-01", dayOfMonth: 31 }],
+    });
+    const rows = buildForecast({
+      anchorDate: "2026-12-31",
+      anchorBalance: 0,
+      threshold: 0,
+      rules: [rule],
+      transactions: [],
+      horizonEnd: "2027-04-30",
+    });
+    expect(rows.map((r) => r.date)).toEqual(["2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30"]);
+  });
+
+  it("endDate は変更後の日付で判定する（変更で終了日を越えた月は出ない）", () => {
+    const rule = makeRule({
+      name: "三井住友",
+      kind: "expense",
+      amount: 50_000,
+      dayOfMonth: 10,
+      endDate: "2027-02-15",
+      changes: [{ fromMonth: "2027-02", dayOfMonth: 26 }],
+    });
+    const rows = buildForecast({
+      anchorDate: "2026-12-31",
+      anchorBalance: 0,
+      threshold: 0,
+      rules: [rule],
+      transactions: [],
+      horizonEnd: "2027-04-30",
+    });
+    // 2月は 2/26 > 2/15 で出ない。元の日(10日)なら出ていた
+    expect(rows.map((r) => r.date)).toEqual(["2027-01-10"]);
+  });
+
+  it("変更後の月の確定行はその発生（ruleMonth）に紐づいたまま仮想行を置き換え、上乗せも吸収する", () => {
+    const rule = makeRule({
+      name: "三井住友",
+      kind: "expense",
+      amount: 50_000,
+      dayOfMonth: 10,
+      closingDay: 15,
+      changes: [{ fromMonth: "2027-02", dayOfMonth: 26, closingDay: 5 }],
+    });
+    const confirmed = makeTx({
+      date: "2027-03-26",
+      name: "三井住友",
+      kind: "expense",
+      amount: 48_000,
+      ruleId: rule._id,
+      ruleMonth: "2027-03",
+    });
+    const addon = makeTx({
+      date: "2027-03-26",
+      name: "旅行",
+      kind: "expense",
+      amount: 2_000,
+      ruleId: rule._id,
+      ruleMonth: "2027-03",
+      addon: true,
+    });
+    const rows = buildForecast({
+      anchorDate: "2027-01-31",
+      anchorBalance: 0,
+      threshold: 0,
+      rules: [rule],
+      transactions: [confirmed, addon],
+      horizonEnd: "2027-04-30",
+    });
+    expect(rows.map((r) => [r.ruleMonth, r.date, r.isVirtual])).toEqual([
+      ["2027-02", "2027-02-26", true],
+      ["2027-03", "2027-03-26", false],
+      ["2027-04", "2027-04-26", true],
+    ]);
+    const march = rows.find((r) => r.ruleMonth === "2027-03")!;
+    expect(march.txId).toBe(confirmed._id);
+    expect(march.addons?.map((a) => a.txId)).toEqual([addon._id]);
+    // 締め日も変更後（5日）の値で利用期間を出す
+    expect(march.periodLabel).toBe("（2/6-3/5）");
+    expect(rows.find((r) => r.ruleMonth === "2027-02")?.periodLabel).toBe("（1/6-2/5）");
+  });
+
+  it("変更前の月の確定行は元の締め日で利用期間を出す", () => {
+    const rule = makeRule({
+      name: "三井住友",
+      kind: "expense",
+      amount: 50_000,
+      dayOfMonth: 10,
+      closingDay: 15,
+      changes: [{ fromMonth: "2027-02", dayOfMonth: 26, closingDay: 5 }],
+    });
+    const rows = buildForecast({
+      anchorDate: "2026-12-31",
+      anchorBalance: 0,
+      threshold: 0,
+      rules: [rule],
+      transactions: [
+        makeTx({ date: "2027-01-10", name: "三井住友", kind: "expense", amount: 1, ruleId: rule._id, ruleMonth: "2027-01" }),
+      ],
+      horizonEnd: "2027-01-31",
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].isVirtual).toBe(false);
+    expect(rows[0].periodLabel).toBe("（11/16-12/15）");
+  });
+
+  it("changes の無いルールは従来どおり", () => {
+    const rows = buildForecast({
+      anchorDate: "2026-12-31",
+      anchorBalance: 0,
+      threshold: 0,
+      rules: [makeRule({ name: "家賃", kind: "expense", amount: 1, dayOfMonth: 27 })],
+      transactions: [],
+      horizonEnd: "2027-02-28",
+    });
+    expect(rows.map((r) => r.date)).toEqual(["2027-01-27", "2027-02-27"]);
+  });
+
+  it("元の日がアンカー以前でも、変更後の日がアンカー後ならその月の仮想行が出る", () => {
+    const rows = buildForecast({
+      anchorDate: "2027-02-25",
+      anchorBalance: 0,
+      threshold: 0,
+      rules: [smbc()],
+      transactions: [],
+      horizonEnd: "2027-02-28",
+    });
+    // 元の日（2/10）ならアンカー以前で出ないが、変更後は 2/26 で出る
+    expect(rows.map((r) => r.date)).toEqual(["2027-02-26"]);
+  });
+});
