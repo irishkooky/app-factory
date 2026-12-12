@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { effectiveRuleDays, ruleOccurrenceDate, validateRuleChanges } from "./ruleSchedule";
+import {
+  effectiveRuleDays,
+  ruleOccurrenceDate,
+  upsertRuleChange,
+  validateRuleChanges,
+} from "./ruleSchedule";
 
 const smbc = { dayOfMonth: 10, changes: [{ fromMonth: "2027-02", dayOfMonth: 26 }] };
 
@@ -96,5 +101,18 @@ describe("validateRuleChanges", () => {
         { fromMonth: "2027-02", dayOfMonth: 2 },
       ]),
     ).toContain("重複");
+  });
+});
+
+describe("upsertRuleChange", () => {
+  it("昇順に差し込み、同じ月は置き換える（結果は検証を通る）", () => {
+    let changes = upsertRuleChange([], { fromMonth: "2027-06", dayOfMonth: 5 });
+    changes = upsertRuleChange(changes, { fromMonth: "2027-02", dayOfMonth: 26 });
+    changes = upsertRuleChange(changes, { fromMonth: "2027-06", dayOfMonth: 7 });
+    expect(changes).toEqual([
+      { fromMonth: "2027-02", dayOfMonth: 26 },
+      { fromMonth: "2027-06", dayOfMonth: 7 },
+    ]);
+    expect(validateRuleChanges(changes)).toBeUndefined();
   });
 });

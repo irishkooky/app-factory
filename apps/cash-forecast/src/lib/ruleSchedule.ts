@@ -61,3 +61,10 @@ export function validateRuleChanges(changes: RuleDayChange[]): string | undefine
   }
   return undefined;
 }
+
+/** 編集フォーム用: 同じ fromMonth があれば置き換え、fromMonth 昇順で返す（validateRuleChanges を満たす形）。 */
+export function upsertRuleChange(changes: RuleDayChange[], change: RuleDayChange): RuleDayChange[] {
+  return [...changes.filter((c) => c.fromMonth !== change.fromMonth), change].sort((a, b) =>
+    a.fromMonth < b.fromMonth ? -1 : a.fromMonth > b.fromMonth ? 1 : 0,
+  );
+}
