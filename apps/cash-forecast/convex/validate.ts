@@ -1,6 +1,7 @@
 // サーバー側バリデーションの共通ヘルパー。違反時は ConvexError（日本語メッセージ）で throw する。
 
 import { ConvexError } from "convex/values";
+import { validateRuleChanges, type RuleDayChange } from "../src/lib/ruleSchedule";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_RE = /^\d{4}-\d{2}$/;
@@ -60,4 +61,11 @@ export function assertOptionalName(name: string): string {
     throw new ConvexError("名前は100文字以内で入力してください");
   }
   return trimmed;
+}
+
+export function assertRuleChanges(changes: RuleDayChange[]): void {
+  const message = validateRuleChanges(changes);
+  if (message !== undefined) {
+    throw new ConvexError(message);
+  }
 }

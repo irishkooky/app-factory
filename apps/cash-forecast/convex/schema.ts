@@ -1,6 +1,12 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+export const ruleChangeValidator = v.object({
+  fromMonth: v.string(), // "YYYY-MM"。この月の発生から適用
+  dayOfMonth: v.number(), // 1..31
+  closingDay: v.optional(v.number()), // 1..31。省略時はルール本体の closingDay
+});
+
 export default defineSchema({
   settings: defineTable({
     userId: v.string(),
@@ -17,6 +23,8 @@ export default defineSchema({
     dayOfMonth: v.number(), // 1..31。月の日数を超える場合は末日にクランプ
     endDate: v.optional(v.string()), // "YYYY-MM-DD"。この日より後の発生は生成しない
     closingDay: v.optional(v.number()), // 1..31。クレカの締め日。設定時は利用期間を表示に付与。月の日数を超える場合は末日にクランプ
+    // 「◯月から日付を変更」。fromMonth 昇順・重複なし。月ごとの実効値は src/lib/ruleSchedule.ts の effectiveRuleDays
+    changes: v.optional(v.array(ruleChangeValidator)),
   }).index("by_user", ["userId"]),
 
   transactions: defineTable({

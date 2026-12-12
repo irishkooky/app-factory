@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { AmountBreakdownEntry } from "./amountLines";
-import { addMonths, clampedDateInMonth, monthOf, usagePeriodLabel } from "./date";
+import { addMonths, monthOf, usagePeriodLabel } from "./date";
+import { effectiveRuleDays, ruleOccurrenceDate } from "./ruleSchedule";
 import { signedAmount, type Kind } from "./money";
 
 export type AddonReparentOrigin = {
@@ -147,7 +148,10 @@ export function buildForecast(input: {
     .filter((tx) => inHorizon(tx.date))
     .map((tx) => {
       const key = occurrenceKeyOf(tx);
-      const closingDay = tx.ruleId !== undefined ? ruleById.get(tx.ruleId)?.closingDay : undefined;
+      const rule = tx.ruleId !== undefined ? ruleById.get(tx.ruleId) : undefined;
+      // 確定行の締め日は、その行が置き換えた発生の月（ruleMonth）の実効値を使う
+      const closingDay =
+        rule !== undefined ? effectiveRuleDays(rule, tx.ruleMonth ?? monthOf(tx.date)).closingDay : undefined;
       return {
         ...txRow(tx),
         name: tx.name,
@@ -162,7 +166,8 @@ export function buildForecast(input: {
     let month = monthOf(anchorDate);
     // 安全のため月数の上限を設ける（無限ループ防止）
     for (let i = 0; i < 1200 && month <= endMonth; i++, month = addMonths(month, 1)) {
-      const date = clampedDateInMonth(month, rule.dayOfMonth);
+      const { closingDay } = effectiveRuleDays(rule, month);
+      const date = ruleOccurrenceDate(rule, month);
       if (!inHorizon(date)) continue;
       if (rule.endDate !== undefined && date > rule.endDate) continue;
       const key = occurrenceKey(rule._id, month);
@@ -177,7 +182,7 @@ export function buildForecast(input: {
         key: `rule-${rule._id}-${month}`,
         date,
         name: rule.name,
-        periodLabel: rule.closingDay !== undefined ? usagePeriodLabel(date, rule.closingDay) : undefined,
+        periodLabel: closingDay !== undefined ? usagePeriodLabel(date, closingDay) : undefined,
         kind: signedTotal === 0 ? rule.kind : signedTotal > 0 ? "income" : "expense",
         amount: Math.abs(signedTotal),
         isVirtual: true,

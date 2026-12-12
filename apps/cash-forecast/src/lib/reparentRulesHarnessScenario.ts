@@ -4,7 +4,7 @@
  */
 
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import { clampedDateInMonth } from "./date";
+import { ruleOccurrenceDate } from "./ruleSchedule";
 import { buildForecast, type ForecastRow } from "./forecast";
 import { buildForecastReparentCandidates, type ReparentCandidate } from "./reparentCandidates";
 import {
@@ -116,7 +116,7 @@ export function buildReparentRulesHarnessScenario(): ReparentRulesHarnessScenari
   const transactionsBefore = harnessTransactionsBefore();
   const sourceTx = transactionsBefore[0]!;
   const rentRule = rules.find((r) => r._id === ruleRentId)!;
-  const targetRuleDate = clampedDateInMonth(HARNESS_TARGET_RULE_MONTH, rentRule.dayOfMonth);
+  const targetRuleDate = ruleOccurrenceDate(rentRule, HARNESS_TARGET_RULE_MONTH);
 
   const reparent = computeReparentToRuleAddon({
     source: {

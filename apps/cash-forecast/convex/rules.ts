@@ -1,6 +1,13 @@
 import { query, mutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
-import { assertAmount, assertDateString, assertDayOfMonth, assertName } from "./validate";
+import {
+  assertAmount,
+  assertDateString,
+  assertDayOfMonth,
+  assertName,
+  assertRuleChanges,
+} from "./validate";
+import { ruleChangeValidator } from "./schema";
 import { isPro } from "./billing";
 
 // Freeプランで作成できるルールの上限（アプリ固有の値のためbilling.tsではなくここに置く）。
@@ -33,8 +40,9 @@ export const create = mutation({
     dayOfMonth: v.number(),
     endDate: v.optional(v.string()),
     closingDay: v.optional(v.number()),
+    changes: v.optional(v.array(ruleChangeValidator)),
   },
-  handler: async (ctx, { name, kind, amount, dayOfMonth, endDate, closingDay }) => {
+  handler: async (ctx, { name, kind, amount, dayOfMonth, endDate, closingDay, changes }) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) {
       throw new ConvexError("ログインが必要です");
@@ -63,6 +71,9 @@ export const create = mutation({
     if (closingDay !== undefined) {
       assertDayOfMonth(closingDay);
     }
+    if (changes !== undefined) {
+      assertRuleChanges(changes);
+    }
 
     return ctx.db.insert("rules", {
       userId: identity.subject,
@@ -72,6 +83,7 @@ export const create = mutation({
       dayOfMonth,
       endDate,
       closingDay,
+      changes: changes !== undefined && changes.length > 0 ? changes : undefined,
     });
   },
 });
@@ -85,8 +97,9 @@ export const update = mutation({
     dayOfMonth: v.number(),
     endDate: v.optional(v.string()),
     closingDay: v.optional(v.number()),
+    changes: v.optional(v.array(ruleChangeValidator)),
   },
-  handler: async (ctx, { id, name, kind, amount, dayOfMonth, endDate, closingDay }) => {
+  handler: async (ctx, { id, name, kind, amount, dayOfMonth, endDate, closingDay, changes }) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) {
       throw new ConvexError("ログインが必要です");
@@ -104,8 +117,12 @@ export const update = mutation({
     if (closingDay !== undefined) {
       assertDayOfMonth(closingDay);
     }
+    if (changes !== undefined) {
+      assertRuleChanges(changes);
+    }
 
-    // endDate/closingDay を省略した場合は undefined を明示的に patch し、既存の値をクリアする
+    // endDate/closingDay を省略した場合は undefined を明示的に patch し、既存の値をクリアする。
+    // changes は省略なら既存の値を残し（changes を知らないクライアントの保存で消さないため）、[] ならクリアする
     await ctx.db.patch(id, {
       name: trimmedName,
       kind,
@@ -113,6 +130,7 @@ export const update = mutation({
       dayOfMonth,
       endDate,
       closingDay,
+      ...(changes !== undefined ? { changes: changes.length > 0 ? changes : undefined } : {}),
     });
   },
 });
