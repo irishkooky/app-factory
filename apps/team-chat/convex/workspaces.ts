@@ -1,0 +1,119 @@
+import { query, mutation } from "./_generated/server";
+import { v } from "convex/values";
+import { displayName, requireMember, requireUser } from "./lib";
+
+function newInviteCode() {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** 自分が参加しているワークスペース */
+export const listMine = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return [];
+    const memberships = await ctx.db
+      .query("members")
+      .withIndex("by_user", (q) => q.eq("userId", identity.subject))
+      .collect();
+    const workspaces = await Promise.all(memberships.map((m) => ctx.db.get(m.workspaceId)));
+    return workspaces
+      .filter((w) => w !== null)
+      .map((w) => ({ _id: w._id, name: w.name }));
+  },
+});
+
+/** ワークスペースを作り、#general を用意して作成者を参加させる */
+export const create = mutation({
+  args: { name: v.string() },
+  handler: async (ctx, { name }) => {
+    const identity = await requireUser(ctx);
+    const trimmed = name.trim();
+    if (trimmed.length === 0) throw new Error("ワークスペース名を入力してください");
+    if (trimmed.length > 60) throw new Error("ワークスペース名は60文字までです");
+    const workspaceId = await ctx.db.insert("workspaces", {
+      name: trimmed,
+      inviteCode: newInviteCode(),
+      createdBy: identity.subject,
+    });
+    await ctx.db.insert("members", {
+      workspaceId,
+      userId: identity.subject,
+      name: displayName(identity),
+      imageUrl: identity.pictureUrl,
+    });
+    await ctx.db.insert("channels", { workspaceId, name: "general", createdBy: identity.subject });
+    return workspaceId;
+  },
+});
+
+/** 招待コード（メンバーだけが見られる） */
+export const inviteCode = query({
+  args: { workspaceId: v.id("workspaces") },
+  handler: async (ctx, { workspaceId }) => {
+    await requireMember(ctx, workspaceId);
+    const workspace = await ctx.db.get(workspaceId);
+    return workspace?.inviteCode ?? null;
+  },
+});
+
+/** 招待コードからワークスペース名を引く（参加前の確認用） */
+export const preview = query({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return null;
+    const workspace = await ctx.db
+      .query("workspaces")
+      .withIndex("by_invite", (q) => q.eq("inviteCode", code))
+      .unique();
+    if (!workspace) return null;
+    const existing = await ctx.db
+      .query("members")
+      .withIndex("by_workspace_user", (q) =>
+        q.eq("workspaceId", workspace._id).eq("userId", identity.subject),
+      )
+      .unique();
+    return { _id: workspace._id, name: workspace.name, joined: existing !== null };
+  },
+});
+
+export const join = mutation({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const identity = await requireUser(ctx);
+    const workspace = await ctx.db
+      .query("workspaces")
+      .withIndex("by_invite", (q) => q.eq("inviteCode", code))
+      .unique();
+    if (!workspace) throw new Error("招待リンクが無効です");
+    const existing = await ctx.db
+      .query("members")
+      .withIndex("by_workspace_user", (q) =>
+        q.eq("workspaceId", workspace._id).eq("userId", identity.subject),
+      )
+      .unique();
+    if (!existing) {
+      await ctx.db.insert("members", {
+        workspaceId: workspace._id,
+        userId: identity.subject,
+        name: displayName(identity),
+        imageUrl: identity.pictureUrl,
+      });
+    }
+    return workspace._id;
+  },
+});
+
+/** 招待リンクを作り直す（古いリンクは使えなくなる） */
+export const rotateInvite = mutation({
+  args: { workspaceId: v.id("workspaces") },
+  handler: async (ctx, { workspaceId }) => {
+    await requireMember(ctx, workspaceId);
+    const inviteCode = newInviteCode();
+    await ctx.db.patch(workspaceId, { inviteCode });
+    return inviteCode;
+  },
+});
