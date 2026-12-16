@@ -13,6 +13,7 @@ import {
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useMutation, useQuery } from 'convex/react'
+import { errorMessage } from '../lib/errors'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { Sidebar } from './Sidebar'
@@ -123,7 +124,7 @@ function CreateFirstWorkspace({ onCreated }: { onCreated: (w: string) => void })
     try {
       onCreated(await create({ name }))
     } catch (err) {
-      setError(err instanceof Error ? err.message : '作成に失敗しました')
+      setError(errorMessage(err, '作成に失敗しました'))
       setBusy(false)
     }
   }
@@ -201,7 +202,7 @@ function JoinCard({ code, onDone }: { code: string; onDone: (w: string) => void 
                 try {
                   onDone(await join({ code }))
                 } catch (err) {
-                  setError(err instanceof Error ? err.message : '参加に失敗しました')
+                  setError(errorMessage(err, '参加に失敗しました'))
                   setBusy(false)
                 }
               }}

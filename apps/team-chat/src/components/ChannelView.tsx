@@ -14,6 +14,7 @@ import {
   Textarea,
 } from '@mantine/core'
 import { useMutation, usePaginatedQuery } from 'convex/react'
+import { errorMessage } from '../lib/errors'
 import { api } from '../../convex/_generated/api'
 import type { Doc, Id } from '../../convex/_generated/dataModel'
 
@@ -185,7 +186,7 @@ function Composer({
       await send({ channelId, body: text })
     } catch (err) {
       setBody(text)
-      setError(err instanceof Error ? err.message : '送信に失敗しました')
+      setError(errorMessage(err, '送信に失敗しました'))
     }
   }
 

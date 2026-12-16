@@ -1,9 +1,10 @@
+import { ConvexError } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 
 export async function requireUser(ctx: QueryCtx) {
   const identity = await ctx.auth.getUserIdentity();
-  if (!identity) throw new Error("ログインが必要です");
+  if (!identity) throw new ConvexError("ログインが必要です");
   return identity;
 }
 
@@ -16,7 +17,7 @@ export async function requireMember(ctx: QueryCtx, workspaceId: Id<"workspaces">
       q.eq("workspaceId", workspaceId).eq("userId", identity.subject),
     )
     .unique();
-  if (!member) throw new Error("このワークスペースのメンバーではありません");
+  if (!member) throw new ConvexError("このワークスペースのメンバーではありません");
   return { identity, member };
 }
 
@@ -27,7 +28,7 @@ export function displayName(identity: { name?: string; email?: string; nickname?
 /** チャンネル名を Slack 風に正規化する（小文字、空白はハイフン） */
 export function normalizeChannelName(raw: string) {
   const name = raw.trim().replace(/^#/, "").toLowerCase().replace(/\s+/g, "-");
-  if (name.length === 0) throw new Error("チャンネル名を入力してください");
-  if (name.length > 40) throw new Error("チャンネル名は40文字までです");
+  if (name.length === 0) throw new ConvexError("チャンネル名を入力してください");
+  if (name.length > 40) throw new ConvexError("チャンネル名は40文字までです");
   return name;
 }

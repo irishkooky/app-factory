@@ -1,5 +1,5 @@
 import { query, mutation } from "./_generated/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { displayName, requireMember } from "./lib";
 
@@ -10,7 +10,7 @@ export const list = query({
   args: { channelId: v.id("channels"), paginationOpts: paginationOptsValidator },
   handler: async (ctx, { channelId, paginationOpts }) => {
     const channel = await ctx.db.get(channelId);
-    if (!channel) throw new Error("チャンネルが見つかりません");
+    if (!channel) throw new ConvexError("チャンネルが見つかりません");
     await requireMember(ctx, channel.workspaceId);
     return ctx.db
       .query("messages")
@@ -24,11 +24,11 @@ export const send = mutation({
   args: { channelId: v.id("channels"), body: v.string() },
   handler: async (ctx, { channelId, body }) => {
     const channel = await ctx.db.get(channelId);
-    if (!channel) throw new Error("チャンネルが見つかりません");
+    if (!channel) throw new ConvexError("チャンネルが見つかりません");
     const { identity, member } = await requireMember(ctx, channel.workspaceId);
     const trimmed = body.trim();
-    if (trimmed.length === 0) throw new Error("メッセージを入力してください");
-    if (trimmed.length > MAX_BODY) throw new Error(`メッセージは${MAX_BODY}文字までです`);
+    if (trimmed.length === 0) throw new ConvexError("メッセージを入力してください");
+    if (trimmed.length > MAX_BODY) throw new ConvexError(`メッセージは${MAX_BODY}文字までです`);
     return ctx.db.insert("messages", {
       channelId,
       userId: identity.subject,

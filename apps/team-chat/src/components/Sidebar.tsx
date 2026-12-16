@@ -16,6 +16,7 @@ import {
 } from '@mantine/core'
 import { useMutation, useQuery } from 'convex/react'
 import { UserButton } from '@clerk/clerk-react'
+import { errorMessage } from '../lib/errors'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 
@@ -200,7 +201,7 @@ function AddChannel({
       setOpen(false)
       onCreated(id)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '作成に失敗しました')
+      setError(errorMessage(err, '作成に失敗しました'))
     }
   }
 

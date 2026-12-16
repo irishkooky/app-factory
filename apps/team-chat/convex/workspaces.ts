@@ -1,5 +1,5 @@
 import { query, mutation } from "./_generated/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { displayName, requireMember, requireUser } from "./lib";
 
 function newInviteCode() {
@@ -31,8 +31,8 @@ export const create = mutation({
   handler: async (ctx, { name }) => {
     const identity = await requireUser(ctx);
     const trimmed = name.trim();
-    if (trimmed.length === 0) throw new Error("ワークスペース名を入力してください");
-    if (trimmed.length > 60) throw new Error("ワークスペース名は60文字までです");
+    if (trimmed.length === 0) throw new ConvexError("ワークスペース名を入力してください");
+    if (trimmed.length > 60) throw new ConvexError("ワークスペース名は60文字までです");
     const workspaceId = await ctx.db.insert("workspaces", {
       name: trimmed,
       inviteCode: newInviteCode(),
@@ -88,7 +88,7 @@ export const join = mutation({
       .query("workspaces")
       .withIndex("by_invite", (q) => q.eq("inviteCode", code))
       .unique();
-    if (!workspace) throw new Error("招待リンクが無効です");
+    if (!workspace) throw new ConvexError("招待リンクが無効です");
     const existing = await ctx.db
       .query("members")
       .withIndex("by_workspace_user", (q) =>
