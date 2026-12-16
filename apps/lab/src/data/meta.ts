@@ -129,6 +129,12 @@ export const META: Record<string, AppMeta> = {
     category: 'tool',
     tags: ['SQL', '学習', 'Django', 'Durable Objects'],
   },
+  'team-chat': {
+    title: 'チームチャット',
+    description: 'チャンネルで話せるチーム向けチャット。招待リンクでメンバーを呼べて、履歴は消えずに最初までさかのぼれる。',
+    category: 'tool',
+    tags: ['チャット', 'Convex', 'Clerk'],
+  },
   'token-cost-checker': {
     title: 'Token Cost Checker',
     description: 'Claude各モデルのトークン単価から、API利用料を日本円で試算する電卓。',
