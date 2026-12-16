@@ -20,7 +20,7 @@ export type RegistryEntry = {
 }
 
 export const SUBDOMAIN = "ichigoooo"
-export const GENERATED_AT = "2026-11-27T02:41:46.952Z"
+export const GENERATED_AT = "2026-12-16T22:48:58.940Z"
 
 export const REGISTRY: RegistryEntry[] = [
   {
@@ -59,7 +59,7 @@ export const REGISTRY: RegistryEntry[] = [
     url: "https://cash-forecast.ichigoooo.workers.dev",
     deployed: true,
     createdAt: "2026-07-12T05:07:30.309258Z",
-    modifiedAt: "2026-11-24T08:55:11.678984Z",
+    modifiedAt: "2026-12-12T15:01:40.503202Z",
     hasShot: true,
     binding: "APP_CASH_FORECAST",
   },
@@ -119,7 +119,7 @@ export const REGISTRY: RegistryEntry[] = [
     url: "https://lab.ichigoooo.workers.dev",
     deployed: true,
     createdAt: "2026-08-16T11:00:36.351525Z",
-    modifiedAt: "2026-11-19T05:35:26.272363Z",
+    modifiedAt: "2026-11-27T02:41:56.71736Z",
     hasShot: false,
     binding: null,
   },
@@ -189,7 +189,7 @@ export const REGISTRY: RegistryEntry[] = [
     url: "https://sake-log.ichigoooo.workers.dev",
     deployed: true,
     createdAt: "2026-11-27T02:40:22.146768Z",
-    modifiedAt: "2026-11-27T02:40:25.978448Z",
+    modifiedAt: "2026-12-07T13:16:55.69932Z",
     hasShot: true,
     binding: "APP_SAKE_LOG",
   },
@@ -212,6 +212,16 @@ export const REGISTRY: RegistryEntry[] = [
     modifiedAt: "2026-10-03T05:19:32.096441Z",
     hasShot: true,
     binding: "APP_SQL_BASICS",
+  },
+  {
+    slug: "team-chat",
+    workerName: "team-chat",
+    url: "https://team-chat.ichigoooo.workers.dev",
+    deployed: true,
+    createdAt: "2026-12-16T22:41:38.616014Z",
+    modifiedAt: "2026-12-16T22:43:18.775479Z",
+    hasShot: false,
+    binding: "APP_TEAM_CHAT",
   },
   {
     slug: "token-cost-checker",

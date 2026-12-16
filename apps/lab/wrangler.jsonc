@@ -81,6 +81,10 @@
       "service": "sql-basics"
     },
     {
+      "binding": "APP_TEAM_CHAT",
+      "service": "team-chat"
+    },
+    {
       "binding": "APP_TOKEN_COST_CHECKER",
       "service": "token-cost-checker"
     },
