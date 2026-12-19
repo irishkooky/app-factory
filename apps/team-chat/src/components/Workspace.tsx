@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   AppShell,
   Burger,
@@ -11,15 +11,19 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
+import { useDisclosure, useMediaQuery } from '@mantine/hooks'
 import { useMutation, useQuery } from 'convex/react'
+import { useUser } from '@clerk/clerk-react'
 import { errorMessage } from '../lib/errors'
+import { clearPendingInvite, loadPendingInvite } from '../lib/pendingInvite'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { Sidebar } from './Sidebar'
 import { ChannelView } from './ChannelView'
+import { ThreadPanel } from './ThreadPanel'
+import { WorkspaceContext, dmLabel, type WorkspaceCtx } from './WorkspaceContext'
 
-type Search = { w?: string; c?: string; join?: string }
+type Search = { w?: string; c?: string; t?: string; join?: string }
 
 export function Workspace({
   search,
@@ -29,9 +33,24 @@ export function Workspace({
   setSearch: (next: Search) => void
 }) {
   const workspaces = useQuery(api.workspaces.listMine)
+  // URL に招待コードが無くても、ログイン前に控えたコードがあれば参加画面を出す
+  const [pending, setPending] = useState<string | undefined>(undefined)
+  useEffect(() => {
+    setPending(loadPendingInvite())
+  }, [])
+  const inviteCode = search.join ?? pending
 
-  if (search.join) {
-    return <JoinCard code={search.join} onDone={(w) => setSearch({ w })} />
+  if (inviteCode) {
+    return (
+      <JoinCard
+        code={inviteCode}
+        onDone={(w) => {
+          clearPendingInvite()
+          setPending(undefined)
+          setSearch({ w: w || undefined })
+        }}
+      />
+    )
   }
   if (workspaces === undefined) {
     return (
@@ -51,7 +70,8 @@ export function Workspace({
       workspaces={workspaces}
       workspaceId={current._id}
       channelId={search.c as Id<'channels'> | undefined}
-      onSelect={(w, c) => setSearch({ w, c })}
+      threadId={search.t as Id<'messages'> | undefined}
+      onSelect={(w, c, t) => setSearch({ w: w || undefined, c, t })}
     />
   )
 }
@@ -60,55 +80,128 @@ function Shell({
   workspaces,
   workspaceId,
   channelId,
+  threadId,
   onSelect,
 }: {
   workspaces: { _id: Id<'workspaces'>; name: string }[]
   workspaceId: Id<'workspaces'>
   channelId: Id<'channels'> | undefined
-  onSelect: (w: string, c?: string) => void
+  threadId: Id<'messages'> | undefined
+  onSelect: (w: string, c?: string, t?: string) => void
 }) {
   const [opened, { toggle, close }] = useDisclosure()
-  const channels = useQuery(api.channels.list, { workspaceId })
-  const current = channels?.find((c) => c._id === channelId) ?? channels?.find((c) => c.name === 'general') ?? channels?.[0]
+  const { user } = useUser()
+  const me = user?.id ?? ''
+  const rows = useQuery(api.channels.sidebar, { workspaceId })
+  const members = useQuery(api.workspaces.members, { workspaceId })
+  const wide = useMediaQuery('(min-width: 62em)')
+
+  // 作った直後のチャンネルや DM は一覧に載るまで少しかかる。
+  // その間に #general へ切り替えると、入力が別のチャンネルに送られてしまうので少し待つ
+  const [graceOver, setGraceOver] = useState(false)
+  useEffect(() => {
+    setGraceOver(false)
+    const id = setTimeout(() => setGraceOver(true), 3000)
+    return () => clearTimeout(id)
+  }, [channelId])
+  const requested = rows?.find((c) => c._id === channelId)
+  const currentRow =
+    requested ??
+    (channelId && !graceOver
+      ? undefined
+      : (rows?.find((c) => c.kind !== 'dm' && c.name === 'general') ?? rows?.find((c) => c.kind !== 'dm')))
+
+  const ctx: WorkspaceCtx | null = useMemo(() => {
+    if (!members) return null
+    return {
+      workspaceId,
+      me,
+      members,
+      memberById: new Map(members.map((m) => [m.userId, m])),
+      openThread: (parentId) => onSelect(workspaceId, currentRow?._id, parentId),
+    }
+  }, [members, me, workspaceId, currentRow?._id, onSelect])
+
+  // タブのタイトルに未読（メンションと DM）の数を出す
+  const totalMentions = (rows ?? []).reduce((n, r) => n + (r._id === currentRow?._id ? 0 : r.mentions), 0)
+  const anyUnread = (rows ?? []).some((r) => r._id !== currentRow?._id && r.unread > 0)
+  useEffect(() => {
+    const name = workspaces.find((w) => w._id === workspaceId)?.name ?? 'team-chat'
+    document.title = `${totalMentions > 0 ? `(${totalMentions}) ` : anyUnread ? '* ' : ''}${name} | team-chat`
+  }, [totalMentions, anyUnread, workspaces, workspaceId])
+
+  if (!ctx) {
+    return (
+      <Center h="100dvh">
+        <Loader />
+      </Center>
+    )
+  }
+
+  const label = currentRow
+    ? currentRow.kind === 'dm'
+      ? dmLabel(currentRow.memberIds, me, ctx.memberById)
+      : currentRow.name
+    : ''
+  const threadOpen = threadId !== undefined && currentRow !== undefined
+  // 狭い画面ではスレッドを本文の位置に出す（横に並べる余裕がない）
+  const threadInMain = threadOpen && wide === false
+  const thread = threadOpen && (
+    <ThreadPanel
+      key={threadId}
+      parentId={threadId}
+      channelLabel={currentRow.kind === 'dm' ? label : `# ${label}`}
+      onClose={() => onSelect(workspaceId, currentRow._id)}
+    />
+  )
 
   return (
-    <AppShell
-      navbar={{ width: 260, breakpoint: 'sm', collapsed: { mobile: !opened } }}
-      padding={0}
-    >
-      <AppShell.Navbar>
-        <Sidebar
-          workspaces={workspaces}
-          workspaceId={workspaceId}
-          channels={channels}
-          currentChannelId={current?._id}
-          onSelectWorkspace={(w) => {
-            onSelect(w)
-            close()
-          }}
-          onSelectChannel={(c) => {
-            onSelect(workspaceId, c)
-            close()
-          }}
-        />
-      </AppShell.Navbar>
-      <AppShell.Main h="100dvh" style={{ display: 'flex', flexDirection: 'column' }}>
-        {current ? (
-          <ChannelView
-            key={current._id}
-            channelId={current._id}
-            channelName={current.name}
-            menuButton={
-              <Burger opened={opened} onClick={toggle} size="sm" hiddenFrom="sm" aria-label="チャンネル一覧" />
-            }
+    <WorkspaceContext.Provider value={ctx}>
+      <AppShell
+        navbar={{ width: 260, breakpoint: 'sm', collapsed: { mobile: !opened } }}
+        aside={{ width: 400, breakpoint: 'md', collapsed: { desktop: !threadOpen || threadInMain, mobile: true } }}
+        padding={0}
+      >
+        <AppShell.Navbar>
+          <Sidebar
+            workspaces={workspaces}
+            rows={rows}
+            currentChannelId={currentRow?._id}
+            onSelectWorkspace={(w) => {
+              onSelect(w)
+              close()
+            }}
+            onSelectChannel={(c, t) => {
+              onSelect(workspaceId, c, t)
+              close()
+            }}
           />
-        ) : (
-          <Center flex={1}>
-            <Loader />
-          </Center>
-        )}
-      </AppShell.Main>
-    </AppShell>
+        </AppShell.Navbar>
+        <AppShell.Main h="100dvh" style={{ display: 'flex', flexDirection: 'column' }}>
+          {threadInMain ? (
+            thread
+          ) : currentRow ? (
+            <ChannelView
+                key={currentRow._id}
+                channel={{
+                  _id: currentRow._id,
+                  name: currentRow.name,
+                  label,
+                  kind: currentRow.kind === 'dm' ? 'dm' : 'channel',
+                  topic: currentRow.topic,
+                  lastReadAt: currentRow.lastReadAt,
+                }}
+                menuButton={<Burger opened={opened} onClick={toggle} size="sm" hiddenFrom="sm" aria-label="チャンネル一覧" />}
+              />
+          ) : (
+            <Center flex={1}>
+              <Loader />
+            </Center>
+          )}
+        </AppShell.Main>
+        <AppShell.Aside>{!threadInMain && thread}</AppShell.Aside>
+      </AppShell>
+    </WorkspaceContext.Provider>
   )
 }
 
@@ -136,6 +229,9 @@ function CreateFirstWorkspace({ onCreated }: { onCreated: (w: string) => void })
           <Title order={2}>ワークスペースを作る</Title>
           <Text c="dimmed" size="sm">
             #general チャンネル付きで作ります。あとで招待リンクを送ってメンバーを呼べます。
+          </Text>
+          <Text c="dimmed" size="sm">
+            チームに招待されている場合は、ここで作らずに招待リンクを開き直してください。
           </Text>
           <TextInput
             label="名前"
@@ -169,7 +265,7 @@ function JoinCard({ code, onDone }: { code: string; onDone: (w: string) => void 
   return (
     <Center h="100dvh" p="md">
       <Card withBorder padding="xl" maw={420} w="100%">
-        {preview === undefined ? (
+        {preview === undefined || preview?.joined ? (
           <Center>
             <Loader />
           </Center>
@@ -208,6 +304,9 @@ function JoinCard({ code, onDone }: { code: string; onDone: (w: string) => void 
               }}
             >
               参加する
+            </Button>
+            <Button variant="subtle" color="gray" onClick={() => onDone('')}>
+              参加しない
             </Button>
           </Stack>
         )}

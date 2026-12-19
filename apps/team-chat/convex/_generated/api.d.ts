@@ -11,6 +11,7 @@
 import type * as channels from "../channels.js";
 import type * as lib from "../lib.js";
 import type * as messages from "../messages.js";
+import type * as typing from "../typing.js";
 import type * as workspaces from "../workspaces.js";
 
 import type {
@@ -23,6 +24,7 @@ declare const fullApi: ApiFromModules<{
   channels: typeof channels;
   lib: typeof lib;
   messages: typeof messages;
+  typing: typeof typing;
   workspaces: typeof workspaces;
 }>;
 

@@ -1,0 +1,35 @@
+.row {
+  position: relative;
+}
+
+.row:hover,
+.row[data-active='true'] {
+  background: var(--mantine-color-gray-0);
+}
+
+.row[data-mention='true'] {
+  background: var(--mantine-color-yellow-0);
+  box-shadow: inset 3px 0 0 var(--mantine-color-yellow-5);
+}
+
+.actions {
+  position: absolute;
+  top: -14px;
+  right: 16px;
+  z-index: 2;
+  display: none;
+}
+
+.row:hover .actions,
+.row[data-active='true'] .actions,
+.actions[data-open='true'] {
+  display: flex;
+}
+
+.time {
+  visibility: hidden;
+}
+
+.row:hover .time {
+  visibility: visible;
+}
