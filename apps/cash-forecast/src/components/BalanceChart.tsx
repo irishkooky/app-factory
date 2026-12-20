@@ -77,7 +77,9 @@ export function BalanceChart({ points, threshold, today }: BalanceChartProps) {
   )
 
   return (
-    <ResponsiveContainer width="100%" height={200}>
+    // 高さはCSSで決める（スマホ200px、PCは横幅に合わせて280px）
+    <div className="h-[200px] lg:h-[280px]">
+    <ResponsiveContainer width="100%" height="100%">
       <LineChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} stroke="currentColor" strokeOpacity={0.15} strokeWidth={1} />
         <XAxis
@@ -124,5 +126,6 @@ export function BalanceChart({ points, threshold, today }: BalanceChartProps) {
         />
       </LineChart>
     </ResponsiveContainer>
+    </div>
   )
 }

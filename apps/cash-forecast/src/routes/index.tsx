@@ -58,7 +58,8 @@ function HomeComponent() {
   useBillingReturnNotice()
 
   return (
-    <div className="mx-auto max-w-sm px-4 py-4">
+    // 予測画面だけPCで2カラムに広げる。ログイン前・初期設定はスマホ幅の1列のまま
+    <div className="mx-auto max-w-sm px-4 py-4 lg:max-w-6xl lg:px-8 lg:py-6">
       <div className="flex flex-col gap-6">
         <AuthLoading>
           <div className="flex justify-center py-8">
@@ -80,7 +81,7 @@ function HomeComponent() {
 
 function UnauthenticatedView() {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
       <h1 className="text-3xl font-bold">残高予測</h1>
       <p className="text-muted">基準残高と毎月の予定から、これから12ヶ月の残高推移を予測します。</p>
       <SignInButton mode="modal">
@@ -102,7 +103,11 @@ function AuthenticatedView() {
   }
 
   if (settings === null) {
-    return <OnboardingView />
+    return (
+      <div className="mx-auto w-full max-w-sm">
+        <OnboardingView />
+      </div>
+    )
   }
 
   return <ForecastView settings={settings} />
@@ -198,68 +203,117 @@ function ForecastView({ settings }: { settings: Doc<'settings'> }) {
   // 「残高を合わせる」対象: 基準日より後・今日以下の予定・確定・手入力行（=まだ実績化されていない過去分）
   const pendingRows = forecast.filter((row) => settings.anchorDate < row.date && row.date <= today)
 
+  const openNewTransaction = () => {
+    setTxDrawerTarget(null)
+    setTxDrawerOpen(true)
+  }
+
+  // PCではメニューの項目をヘッダーに並べる（スマホは従来どおりメニューのドロワー）
+  const headerActions = [
+    { label: '残高を合わせる', onPress: () => setReconcileOpen(true) },
+    { label: 'ルール管理', onPress: () => { setRulesPreset(null); setRulesOpen(true) } },
+    { label: 'PDFから取り込む', onPress: () => setPdfImportOpen(true) },
+    { label: 'しきい値', onPress: () => setThresholdOpen(true) },
+    { label: '月次サマリー', onPress: () => setMonthlySummaryOpen(true) },
+  ]
+
+  // lg 以上でだけ付くカードの枠。スマホでは枠なしの従来の見た目を保つ
+  const pcCard = 'lg:rounded-2xl lg:border lg:border-border lg:bg-surface lg:p-6'
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <h4 className="text-lg font-semibold">残高予測</h4>
+      <div className="flex items-center justify-between gap-4">
+        <h4 className="text-lg font-semibold lg:text-xl">残高予測</h4>
+        <nav aria-label="操作" className="mr-auto ml-4 hidden flex-wrap gap-1 lg:flex">
+          {headerActions.map((action) => (
+            <Button key={action.label} variant="ghost" size="sm" onPress={action.onPress}>
+              {action.label}
+            </Button>
+          ))}
+        </nav>
         <div className="flex items-center gap-2">
+          <Button className="hidden lg:inline-flex" onPress={openNewTransaction}>
+            <IconPlus size={18} stroke={2.5} />
+            取引を追加
+          </Button>
           <PlanBadge />
           <UserButton />
-          <Button isIconOnly variant="tertiary" aria-label="メニュー" onPress={() => setMenuOpen(true)}>
+          <Button
+            isIconOnly
+            variant="tertiary"
+            aria-label="メニュー"
+            className="lg:hidden"
+            onPress={() => setMenuOpen(true)}
+          >
             <IconMenu2 size={20} />
           </Button>
         </div>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <span className="text-sm text-muted">今日 {formatDateShort(today)} 時点の残高</span>
-        <span className={`text-4xl font-bold tabular-nums ${currentBalance < 0 ? 'text-red-600' : ''}`}>
-          {formatYen(currentBalance)}
-        </span>
-        <span className={`text-sm tabular-nums ${lowest.balance < settings.threshold ? 'text-warning' : 'text-muted'}`}>
-          今後12ヶ月の最低残高 {formatYen(lowest.balance)}（{formatDateShort(lowest.date)}）
-        </span>
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start">
+        <div className="flex flex-col gap-6 lg:sticky lg:top-6 lg:gap-4">
+          <div className={`flex flex-col gap-1 ${pcCard}`}>
+            <span className="text-sm text-muted">今日 {formatDateShort(today)} 時点の残高</span>
+            <span className={`text-4xl font-bold tabular-nums ${currentBalance < 0 ? 'text-red-600' : ''}`}>
+              {formatYen(currentBalance)}
+            </span>
+            <span className={`text-sm tabular-nums ${lowest.balance < settings.threshold ? 'text-warning' : 'text-muted'}`}>
+              今後12ヶ月の最低残高 {formatYen(lowest.balance)}（{formatDateShort(lowest.date)}）
+            </span>
+            <span className="hidden text-sm text-muted tabular-nums lg:inline">
+              しきい値 {formatYen(settings.threshold)}
+            </span>
+            <Button variant="secondary" className="mt-4 hidden w-full lg:inline-flex" onPress={() => setReconcileOpen(true)}>
+              残高を合わせる
+            </Button>
+          </div>
+
+          {(rules ?? []).length === 0 && (
+            <GettingStartedCard
+              onSelectPreset={(p) => {
+                setRulesPreset(p)
+                setRulesOpen(true)
+              }}
+            />
+          )}
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-6 lg:gap-4">
+          <div className={pcCard}>
+            <h2 className="mb-3 hidden text-sm font-semibold lg:block">残高推移（月ごとの最低残高）</h2>
+            <ProGate title="残高推移グラフ" description="グラフ表示はProプラン限定です">
+              <BalanceChart points={balancePoints} threshold={settings.threshold} today={today} />
+            </ProGate>
+          </div>
+
+          <div className={pcCard}>
+            <h2 className="mb-1 hidden text-sm font-semibold lg:block">予定と残高</h2>
+            <ForecastList
+              rows={forecast}
+              today={today}
+              anchorDate={settings.anchorDate}
+              anchorBalance={settings.anchorBalance}
+              onRowClick={(row) => {
+                setTxDrawerTarget(row)
+                setTxDrawerOpen(true)
+              }}
+              historyRows={historyRows}
+              onHistoryRowClick={(row) => {
+                setHistoryDrawerTarget(row)
+                setHistoryDrawerOpen(true)
+              }}
+              onTodayClick={() => setReconcileOpen(true)}
+            />
+          </div>
+        </div>
       </div>
-
-      {(rules ?? []).length === 0 && (
-        <GettingStartedCard
-          onSelectPreset={(p) => {
-            setRulesPreset(p)
-            setRulesOpen(true)
-          }}
-        />
-      )}
-
-      <ProGate title="残高推移グラフ" description="グラフ表示はProプラン限定です">
-        <BalanceChart points={balancePoints} threshold={settings.threshold} today={today} />
-      </ProGate>
-
-      <ForecastList
-        rows={forecast}
-        today={today}
-        anchorDate={settings.anchorDate}
-        anchorBalance={settings.anchorBalance}
-        onRowClick={(row) => {
-          setTxDrawerTarget(row)
-          setTxDrawerOpen(true)
-        }}
-        historyRows={historyRows}
-        onHistoryRowClick={(row) => {
-          setHistoryDrawerTarget(row)
-          setHistoryDrawerOpen(true)
-        }}
-        onTodayClick={() => setReconcileOpen(true)}
-      />
 
       <Button
         isIconOnly
         size="lg"
         aria-label="取引を追加"
-        className="fixed right-6 bottom-6 rounded-full shadow-lg"
-        onPress={() => {
-          setTxDrawerTarget(null)
-          setTxDrawerOpen(true)
-        }}
+        className="fixed right-6 bottom-6 rounded-full shadow-lg lg:hidden"
+        onPress={openNewTransaction}
       >
         <IconPlus size={28} stroke={2.5} />
       </Button>

@@ -163,9 +163,9 @@ function HistoryListRow({ row, onClick }: { row: HistoryRow; onClick?: () => voi
             </div>
           </div>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-0">
-          <span className={`text-sm tabular-nums ${kindTone(row.kind)}`}><KindYen kind={row.kind} amount={row.amount} /></span>
-          <span className="text-xs tabular-nums">{formatYen(row.balance)}</span>
+        <div className="flex shrink-0 flex-col items-end gap-0 lg:flex-row lg:items-baseline lg:gap-0">
+          <span className={`text-sm tabular-nums lg:w-32 lg:text-right ${kindTone(row.kind)}`}><KindYen kind={row.kind} amount={row.amount} /></span>
+          <span className="text-xs tabular-nums lg:w-32 lg:text-right lg:text-sm">{formatYen(row.balance)}</span>
         </div>
       </div>
     </button>
@@ -318,9 +318,10 @@ function ForecastListRow({
             {addonCount > 0 && <span className="text-xs text-muted">上乗せ {addonCount}件</span>}
           </div>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-0">
-          <span className={`text-sm tabular-nums ${kindTone(row.kind)}`}><KindYen kind={row.kind} amount={row.amount} /></span>
-          <span className={`text-xs tabular-nums ${isToday ? 'font-bold' : ''} ${balanceColor ?? ''}`}>
+        {/* PC では入出金と残高を横に並べ、列幅を揃えて縦に読めるようにする */}
+        <div className="flex shrink-0 flex-col items-end gap-0 lg:flex-row lg:items-baseline lg:gap-0">
+          <span className={`text-sm tabular-nums lg:w-32 lg:text-right ${kindTone(row.kind)}`}><KindYen kind={row.kind} amount={row.amount} /></span>
+          <span className={`text-xs tabular-nums lg:w-32 lg:text-right lg:text-sm ${isToday ? 'font-bold' : ''} ${balanceColor ?? ''}`}>
             {formatYen(row.balance)}
           </span>
         </div>
