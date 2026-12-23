@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/.wrangler/**",
+    "**/routeTree.gen.ts",
+    "**/worker-configuration.d.ts",
+    "**/_generated/**"
+  ],
+  "jsPlugins": ["./scripts/lint/convex-error-plugin.mjs"],
+  "overrides": [
+    {
+      "files": ["apps/*/convex/**/*.{ts,tsx}"],
+      "rules": {
+        "app-factory/convex-use-convex-error": "error"
+      }
+    },
+    {
+      "files": ["apps/*/convex/**/*.test.{ts,tsx}"],
+      "rules": {
+        "app-factory/convex-use-convex-error": "off"
+      }
+    }
+  ]
+}

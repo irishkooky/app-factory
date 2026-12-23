@@ -13,9 +13,17 @@ import {
   Title,
 } from '@mantine/core'
 import { Authenticated, AuthLoading, Unauthenticated, useMutation, useQuery } from 'convex/react'
+import { ConvexError } from 'convex/values'
 import { SignInButton, UserButton } from '@clerk/clerk-react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+
+function errorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ConvexError && typeof err.data === 'string' && err.data.length > 0) {
+    return err.data
+  }
+  return err instanceof Error && err.message.length > 0 ? err.message : fallback
+}
 
 export const Route = createFileRoute('/')({
   component: HomeComponent,
@@ -74,7 +82,7 @@ function AuthenticatedView() {
       await addNote({ text })
       setText('')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'メモの追加に失敗しました')
+      setError(errorMessage(err, 'メモの追加に失敗しました'))
     } finally {
       setSubmitting(false)
     }
@@ -85,7 +93,7 @@ function AuthenticatedView() {
     try {
       await removeNote({ id })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'メモの削除に失敗しました')
+      setError(errorMessage(err, 'メモの削除に失敗しました'))
     }
   }
 

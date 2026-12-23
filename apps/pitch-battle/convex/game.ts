@@ -1,7 +1,7 @@
 import { query, mutation } from "./_generated/server";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { TARGETS, TECHS, MODELS } from "./themes";
 import { AMOUNTS } from "./amounts";
 
@@ -28,7 +28,7 @@ function deriveName(identity: Identity): string {
 async function requireIdentity(ctx: QueryCtx | MutationCtx): Promise<Identity> {
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) {
-    throw new Error("ログインが必要です");
+    throw new ConvexError("ログインが必要です");
   }
   return identity;
 }
@@ -56,7 +56,7 @@ async function findRoomByCode(ctx: QueryCtx | MutationCtx, code: string): Promis
 async function getRoomByCodeOrThrow(ctx: QueryCtx | MutationCtx, code: string): Promise<Doc<"rooms">> {
   const room = await findRoomByCode(ctx, code);
   if (!room) {
-    throw new Error("ルームが見つかりません");
+    throw new ConvexError("ルームが見つかりません");
   }
   return room;
 }
@@ -133,7 +133,7 @@ export const createRoom = mutation({
       }
     }
     if (!code) {
-      throw new Error("合言葉の生成に失敗しました。もう一度お試しください");
+      throw new ConvexError("合言葉の生成に失敗しました。もう一度お試しください");
     }
 
     const roomId = await ctx.db.insert("rooms", {
@@ -160,10 +160,10 @@ export const joinRoom = mutation({
     const identity = await requireIdentity(ctx);
     const room = await findRoomByCode(ctx, code);
     if (!room) {
-      throw new Error("その合言葉のルームはありません");
+      throw new ConvexError("その合言葉のルームはありません");
     }
     if (room.status === "finished") {
-      throw new Error("このルームは終了しました");
+      throw new ConvexError("このルームは終了しました");
     }
 
     const existing = await findPlayer(ctx, room._id, identity.subject);
@@ -271,28 +271,28 @@ export const startRound = mutation({
     const room = await getRoomByCodeOrThrow(ctx, code);
 
     if (room.hostId !== identity.subject) {
-      throw new Error("ホストのみ操作できます");
+      throw new ConvexError("ホストのみ操作できます");
     }
     if (room.status === "finished") {
-      throw new Error("このルームは終了しました");
+      throw new ConvexError("このルームは終了しました");
     }
     if (room.roundIndex >= 0) {
       const current = await findRoundByIndex(ctx, room._id, room.roundIndex);
       if (current && current.status === "open") {
-        throw new Error("ラウンド進行中です");
+        throw new ConvexError("ラウンド進行中です");
       }
     }
 
     const players = await getPlayers(ctx, room._id);
     if (players.length < 2) {
-      throw new Error("2人以上必要です");
+      throw new ConvexError("2人以上必要です");
     }
 
     const sortedPlayers = [...players].sort((a, b) => a.order - b.order);
     const nextIndex = room.roundIndex + 1;
     const pitcher = sortedPlayers[nextIndex % sortedPlayers.length];
     if (!pitcher) {
-      throw new Error("ピッチャーを決定できませんでした");
+      throw new ConvexError("ピッチャーを決定できませんでした");
     }
 
     const theme = {
@@ -322,25 +322,25 @@ export const invest = mutation({
 
     const round = await ctx.db.get(roundId);
     if (!round) {
-      throw new Error("ラウンドが見つかりません");
+      throw new ConvexError("ラウンドが見つかりません");
     }
     if (round.status !== "open") {
-      throw new Error("このラウンドは締め切られました");
+      throw new ConvexError("このラウンドは締め切られました");
     }
 
     const player = await findPlayer(ctx, round.roomId, identity.subject);
     if (!player) {
-      throw new Error("ルームに参加してください");
+      throw new ConvexError("ルームに参加してください");
     }
     if (round.pitcherId === identity.subject) {
-      throw new Error("ピッチャーは自分に投資できません");
+      throw new ConvexError("ピッチャーは自分に投資できません");
     }
     if (!AMOUNTS.includes(amount)) {
-      throw new Error("不正な投資額です");
+      throw new ConvexError("不正な投資額です");
     }
     const trimmedComment = comment.trim();
     if (trimmedComment.length > 50) {
-      throw new Error("コメントは50文字までです");
+      throw new ConvexError("コメントは50文字までです");
     }
 
     const existing = await ctx.db
@@ -370,12 +370,12 @@ export const closeRound = mutation({
     const room = await getRoomByCodeOrThrow(ctx, code);
 
     if (room.hostId !== identity.subject) {
-      throw new Error("ホストのみ操作できます");
+      throw new ConvexError("ホストのみ操作できます");
     }
 
     const round = await getOpenCurrentRound(ctx, room);
     if (!round) {
-      throw new Error("進行中のラウンドがありません");
+      throw new ConvexError("進行中のラウンドがありません");
     }
 
     await closeRoundInternal(ctx, room, round);
@@ -389,10 +389,10 @@ export const finishGame = mutation({
     const room = await getRoomByCodeOrThrow(ctx, code);
 
     if (room.hostId !== identity.subject) {
-      throw new Error("ホストのみ操作できます");
+      throw new ConvexError("ホストのみ操作できます");
     }
     if (room.status !== "playing") {
-      throw new Error("ゲームが始まっていません");
+      throw new ConvexError("ゲームが始まっていません");
     }
 
     // 進行中のラウンドがあれば、結果発表の前に自動で締め切る。

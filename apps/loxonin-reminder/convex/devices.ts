@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalQuery, mutation, query } from "./_generated/server";
 
@@ -28,14 +28,14 @@ export const saveSubscription = mutation({
   args: { deviceId: v.string(), subscription: v.string() },
   handler: async (ctx, args) => {
     if (args.subscription.length > MAX_SUBSCRIPTION_LENGTH) {
-      throw new Error("subscription が不正です（長すぎます）。");
+      throw new ConvexError("subscription が不正です（長すぎます）。");
     }
 
     let parsed: unknown;
     try {
       parsed = JSON.parse(args.subscription);
     } catch {
-      throw new Error("subscription が不正な JSON です。");
+      throw new ConvexError("subscription が不正な JSON です。");
     }
 
     if (
@@ -44,7 +44,7 @@ export const saveSubscription = mutation({
       typeof (parsed as { endpoint?: unknown }).endpoint !== "string" ||
       !(parsed as { endpoint: string }).endpoint.startsWith("https://")
     ) {
-      throw new Error("subscription の endpoint が不正です。");
+      throw new ConvexError("subscription の endpoint が不正です。");
     }
 
     const existing = await ctx.db
@@ -93,7 +93,7 @@ export const updateSettings = mutation({
       args.notifyAfterMinutes < MIN_NOTIFY_AFTER_MINUTES ||
       args.notifyAfterMinutes > MAX_NOTIFY_AFTER_MINUTES
     ) {
-      throw new Error(
+      throw new ConvexError(
         `notifyAfterMinutes は ${MIN_NOTIFY_AFTER_MINUTES}〜${MAX_NOTIFY_AFTER_MINUTES} の整数で指定してください。`,
       );
     }

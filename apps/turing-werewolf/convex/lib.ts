@@ -1,6 +1,7 @@
 // game.ts と ai.ts から共有される純粋なヘルパー関数群。
 // Convexの公開/内部関数はここには置かない（query/mutation/actionの定義は各ファイルへ）。
 
+import { ConvexError } from "convex/values";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 
@@ -17,7 +18,7 @@ export async function requireSeatOwner(
     )
     .first();
   if (!seatOwner) {
-    throw new Error("この部屋の席が見つかりません。参加し直してください。");
+    throw new ConvexError("この部屋の席が見つかりません。参加し直してください。");
   }
   return seatOwner;
 }
@@ -29,7 +30,7 @@ export async function requireRoom(
 ): Promise<Doc<"rooms">> {
   const room = await ctx.db.get(roomId);
   if (!room) {
-    throw new Error("部屋が見つかりません。");
+    throw new ConvexError("部屋が見つかりません。");
   }
   return room;
 }

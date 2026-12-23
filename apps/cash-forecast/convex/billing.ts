@@ -21,10 +21,14 @@ declare const process: { env: Record<string, string | undefined> };
 
 const ACTIVE_STATUSES = ["active", "trialing"];
 
+// 運用者向けの設定不備エラー。Convex 本番では ConvexError 以外が "Server Error" に
+// 隠蔽されるため、内部設定情報をクライアントへ漏らさない意図で Error サブクラスを使う。
+class OperatorConfigError extends Error {}
+
 function stripeClient(): Stripe {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) {
-    throw new Error(
+    throw new OperatorConfigError(
       "STRIPE_SECRET_KEY が未設定です。scripts/stripe-provision.sh を実行してください",
     );
   }
@@ -34,7 +38,9 @@ function stripeClient(): Stripe {
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
-    throw new Error(`${name} が未設定です。scripts/stripe-provision.sh を実行してください`);
+    throw new OperatorConfigError(
+      `${name} が未設定です。scripts/stripe-provision.sh を実行してください`,
+    );
   }
   return value;
 }
