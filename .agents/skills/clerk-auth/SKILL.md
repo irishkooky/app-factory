@@ -67,8 +67,10 @@ export default {
 `identity.subject` がClerkのユーザーIDで、これをデータの `userId` フィールドに使う。
 
 ```ts
+import { ConvexError } from "convex/values";
+
 const identity = await ctx.auth.getUserIdentity();
-if (!identity) throw new Error("ログインが必要です"); // queryなら空配列返却でもよい
+if (!identity) throw new ConvexError("ログインが必要です"); // queryなら空配列返却でもよい
 // identity.subject がユーザーID、identity.name / identity.email 等も取れる
 ```
 

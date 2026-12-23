@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation } from 'convex/react'
+import { ConvexError } from 'convex/values'
 import { Alert, Button, Card, Container, Stack, Text, TextInput, Title } from '@mantine/core'
 import { api } from '../../convex/_generated/api'
 import { getDeviceId } from '../lib/deviceId'
+
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ConvexError && typeof err.data === 'string' && err.data.length > 0) {
+    return err.data
+  }
+  return err instanceof Error && err.message.length > 0 ? err.message : fallback
+}
 
 export const Route = createFileRoute('/')({
   component: HomeComponent,
@@ -33,7 +41,7 @@ function HomeComponent() {
       const { code } = await createRoom({ deviceId })
       await navigate({ to: '/room/$code', params: { code } })
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : '部屋の作成に失敗しました')
+      setErrorMessage(extractErrorMessage(err, '部屋の作成に失敗しました'))
     } finally {
       setIsCreating(false)
     }
@@ -55,7 +63,7 @@ function HomeComponent() {
       await joinRoom({ code, deviceId })
       await navigate({ to: '/room/$code', params: { code } })
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : '入室に失敗しました')
+      setErrorMessage(extractErrorMessage(err, '入室に失敗しました'))
     } finally {
       setIsJoining(false)
     }

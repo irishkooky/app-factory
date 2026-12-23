@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { pickAlias } from "./prompts";
 
@@ -14,7 +14,7 @@ async function generateUniqueCode(ctx: MutationCtx): Promise<string> {
       .first();
     if (!existing) return code;
   }
-  throw new Error("ルームコードの発行に失敗しました。もう一度お試しください。");
+  throw new ConvexError("ルームコードの発行に失敗しました。もう一度お試しください。");
 }
 
 /** { _id, phase, roundIndex, totalRounds, promptText, deadlineAt } or null */
@@ -108,7 +108,7 @@ export const joinRoom = mutation({
       .withIndex("by_code", (q) => q.eq("code", args.code))
       .first();
     if (!room) {
-      throw new Error("部屋が見つかりません。ルームコードを確認してください。");
+      throw new ConvexError("部屋が見つかりません。ルームコードを確認してください。");
     }
 
     const existingOwner = await ctx.db
@@ -122,7 +122,7 @@ export const joinRoom = mutation({
     }
 
     if (room.phase !== "lobby") {
-      throw new Error("ゲームは開始済みです。");
+      throw new ConvexError("ゲームは開始済みです。");
     }
 
     const seats = await ctx.db
@@ -130,7 +130,7 @@ export const joinRoom = mutation({
       .withIndex("by_room", (q) => q.eq("roomId", room._id))
       .collect();
     if (seats.length >= MAX_SEATS) {
-      throw new Error("この部屋は満席です。");
+      throw new ConvexError("この部屋は満席です。");
     }
 
     const alias = pickAlias(seats.map((seat) => seat.alias));

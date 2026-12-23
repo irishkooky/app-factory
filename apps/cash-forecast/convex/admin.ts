@@ -9,10 +9,12 @@ const ACTIVE_STATUSES = ["active", "trialing"];
 /** E2E / 運用テスト用トライアル日数（支払い方法なし）。trialing は isPro 扱い。 */
 const E2E_TRIAL_DAYS = 365;
 
+class OperatorConfigError extends Error {}
+
 function stripeClient(): Stripe {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) {
-    throw new Error(
+    throw new OperatorConfigError(
       "STRIPE_SECRET_KEY が未設定です。scripts/stripe-provision.sh を実行してください",
     );
   }
@@ -22,7 +24,9 @@ function stripeClient(): Stripe {
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
-    throw new Error(`${name} が未設定です。scripts/stripe-provision.sh を実行してください`);
+    throw new OperatorConfigError(
+      `${name} が未設定です。scripts/stripe-provision.sh を実行してください`,
+    );
   }
   return value;
 }

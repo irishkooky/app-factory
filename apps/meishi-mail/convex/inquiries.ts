@@ -1,4 +1,4 @@
-import { v } from 'convex/values'
+import { ConvexError, v } from 'convex/values'
 import { internalMutation, internalQuery, mutation } from './_generated/server'
 
 const KINDS = ['要望', '不具合', '導入・開発の相談', 'その他']
@@ -25,9 +25,9 @@ export const submit = mutation({
   handler: async (ctx, args) => {
     if (args.website.trim() !== '') return null
     const message = clip(args.message, 2000)
-    if (message.length < 2) throw new Error('内容を入力してください')
+    if (message.length < 2) throw new ConvexError('内容を入力してください')
     const email = clip(args.email, 200)
-    if (email && !EMAIL_PATTERN.test(email)) throw new Error('メールアドレスの形式を確認してください')
+    if (email && !EMAIL_PATTERN.test(email)) throw new ConvexError('メールアドレスの形式を確認してください')
     return await ctx.db.insert('inquiries', {
       kind: KINDS.includes(args.kind) ? args.kind : 'その他',
       message,

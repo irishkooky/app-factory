@@ -1,5 +1,5 @@
 import { query, mutation } from "./_generated/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 export const list = query({
   args: {},
@@ -21,11 +21,11 @@ export const add = mutation({
   handler: async (ctx, { text }) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) {
-      throw new Error("ログインが必要です");
+      throw new ConvexError("ログインが必要です");
     }
     const trimmed = text.trim();
     if (trimmed.length === 0) {
-      throw new Error("メモを入力してください");
+      throw new ConvexError("メモを入力してください");
     }
     return ctx.db.insert("notes", { userId: identity.subject, text: trimmed });
   },
@@ -36,11 +36,11 @@ export const remove = mutation({
   handler: async (ctx, { id }) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) {
-      throw new Error("ログインが必要です");
+      throw new ConvexError("ログインが必要です");
     }
     const note = await ctx.db.get(id);
     if (!note || note.userId !== identity.subject) {
-      throw new Error("このメモを削除する権限がありません");
+      throw new ConvexError("このメモを削除する権限がありません");
     }
     await ctx.db.delete(id);
   },

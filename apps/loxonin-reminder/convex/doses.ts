@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import {
   internalMutation,
@@ -19,17 +19,17 @@ export const take = mutation({
 
     if (args.takenAt !== undefined) {
       if (!Number.isFinite(args.takenAt) || !Number.isInteger(args.takenAt)) {
-        throw new Error("服用日時が不正です。");
+        throw new ConvexError("服用日時が不正です。");
       }
       if (actualTakenAt > now + FUTURE_TOLERANCE_MS) {
-        throw new Error("未来の日時は記録できません。");
+        throw new ConvexError("未来の日時は記録できません。");
       }
       if (actualTakenAt > now) {
         // 端末時計のズレ許容分(2分以内)は now に丸める
         actualTakenAt = now;
       }
       if (actualTakenAt < now - MAX_BACKFILL_AGE_MS) {
-        throw new Error("30日より前の記録は追加できません。");
+        throw new ConvexError("30日より前の記録は追加できません。");
       }
     }
 
@@ -113,7 +113,7 @@ export const remove = mutation({
   handler: async (ctx, args) => {
     const dose = await ctx.db.get(args.doseId);
     if (!dose || dose.deviceId !== args.deviceId) {
-      throw new Error("この記録を削除する権限がありません。");
+      throw new ConvexError("この記録を削除する権限がありません。");
     }
     if (dose.scheduledId) {
       await ctx.scheduler.cancel(dose.scheduledId);

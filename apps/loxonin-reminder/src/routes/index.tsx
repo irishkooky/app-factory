@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { convexQuery } from '@convex-dev/react-query'
 import { useAction, useMutation } from 'convex/react'
+import { ConvexError } from 'convex/values'
 import {
   ActionIcon,
   Alert,
@@ -39,6 +40,13 @@ export const Route = createFileRoute('/')({
 })
 
 const FOUR_HOURS_MS = 4 * 60 * 60 * 1000
+
+function errorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ConvexError && typeof err.data === 'string' && err.data.length > 0) {
+    return err.data
+  }
+  return err instanceof Error && err.message.length > 0 ? err.message : fallback
+}
 
 function HomeComponent() {
   const [deviceId, setDeviceId] = useState<string | null>(null)
@@ -181,7 +189,7 @@ function NotificationSetupCard({
       }
       await saveSubscription({ deviceId, subscription: JSON.stringify(subscription) })
     } catch (err) {
-      setSubscribeError(err instanceof Error ? err.message : '通知の設定に失敗しました。')
+      setSubscribeError(errorMessage(err, '通知の設定に失敗しました。'))
     } finally {
       setIsSubscribing(false)
     }
@@ -194,7 +202,7 @@ function NotificationSetupCard({
       const result = await sendTest({ deviceId })
       setTestMessage(result.ok ? 'テスト通知を送信しました。' : testFailureMessage(result.reason))
     } catch (err) {
-      setTestMessage(err instanceof Error ? err.message : 'テスト通知の送信に失敗しました。')
+      setTestMessage(errorMessage(err, 'テスト通知の送信に失敗しました。'))
     } finally {
       setIsTesting(false)
     }
@@ -296,7 +304,7 @@ function TakeDoseSection({
       showJustTaken()
     } catch (err) {
       setModalOpened(false)
-      setTakeError(err instanceof Error ? err.message : '記録に失敗しました。')
+      setTakeError(errorMessage(err, '記録に失敗しました。'))
     } finally {
       setIsTaking(false)
     }
@@ -334,7 +342,7 @@ function TakeDoseSection({
       setBackfillModalOpened(false)
       showJustTaken()
     } catch (err) {
-      setBackfillError(err instanceof Error ? err.message : '記録に失敗しました。')
+      setBackfillError(errorMessage(err, '記録に失敗しました。'))
     } finally {
       setIsSubmittingBackfill(false)
     }
