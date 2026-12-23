@@ -21,7 +21,7 @@ jobs:
           node scripts/check-test-discovery.mjs
       - name: Install dependencies
         run: |
-          npm i -g vite-plus
+          npm i -g "$(node -p "require('./package.json').packageManager")" vite-plus
           vp install
       - name: Run all app unit tests
         run: |
