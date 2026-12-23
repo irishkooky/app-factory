@@ -1,0 +1,21 @@
+name: invariants
+
+on:
+  pull_request:
+    paths:
+      - "apps/**"
+      - "scripts/**"
+      - ".github/workflows/invariants.yml"
+
+jobs:
+  invariants:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test invariant checker
+        run: node --test scripts/check-invariants.test.mjs
+      - name: Check repository invariants
+        run: node scripts/check-invariants.mjs
