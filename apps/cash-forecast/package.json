@@ -8,6 +8,7 @@
     "preview": "vite preview",
     "deploy": "vp run build && wrangler deploy",
     "cf-typegen": "wrangler types",
+    "test": "vp test --run",
     "e2e:clerk-user": "node scripts/ensure-clerk-e2e-user.mjs",
     "e2e:clerk-pro": "node scripts/ensure-e2e-pro.mjs",
     "e2e:reparent-rules-screenshot": "playwright test -c e2e/reparent-rules-playwright.config.ts",

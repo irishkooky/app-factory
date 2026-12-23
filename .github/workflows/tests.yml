@@ -1,0 +1,35 @@
+name: tests
+
+on:
+  pull_request:
+    paths:
+      - "apps/**"
+      - "scripts/check-test-discovery*"
+      - ".github/workflows/tests.yml"
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check test discovery invariant
+        run: |
+          node --test scripts/check-test-discovery.test.mjs
+          node scripts/check-test-discovery.mjs
+      - name: Install dependencies
+        run: |
+          npm i -g vite-plus
+          vp install
+      - name: Run all app unit tests
+        run: |
+          for pkg in apps/*/package.json; do
+            app_dir=$(dirname "$pkg")
+            if node -e 'const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); process.exit(p.scripts && p.scripts.test ? 0 : 1)' "$pkg"; then
+              echo "::group::$app_dir"
+              (cd "$app_dir" && vp run test) || exit 1
+              echo "::endgroup::"
+            fi
+          done
