@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -265,12 +265,12 @@ export const startGame = mutation({
   handler: async (ctx, args) => {
     const owner = await requireSeatOwner(ctx, args.roomId, args.deviceId);
     if (!owner.isHost) {
-      throw new Error("ホストだけがゲームを開始できます。");
+      throw new ConvexError("ホストだけがゲームを開始できます。");
     }
 
     const room = await requireRoom(ctx, args.roomId);
     if (room.phase !== "lobby") {
-      throw new Error("このゲームはすでに開始されています。");
+      throw new ConvexError("このゲームはすでに開始されています。");
     }
 
     const humanSeats = await ctx.db
@@ -278,7 +278,7 @@ export const startGame = mutation({
       .withIndex("by_room", (q) => q.eq("roomId", args.roomId))
       .collect();
     if (humanSeats.length < 2) {
-      throw new Error("開始するには2人以上の参加者が必要です。");
+      throw new ConvexError("開始するには2人以上の参加者が必要です。");
     }
 
     // AI席を1つ作成し、秘密テーブルに記録する（aliasはこの後すぐ全席分まとめて振り直すので仮でよい）
@@ -316,12 +316,12 @@ export const submitAnswer = mutation({
     const owner = await requireSeatOwner(ctx, args.roomId, args.deviceId);
     const room = await requireRoom(ctx, args.roomId);
     if (room.phase !== "answering") {
-      throw new Error("いまは回答フェーズではありません。");
+      throw new ConvexError("いまは回答フェーズではありません。");
     }
 
     const trimmed = args.text.trim();
     if (trimmed.length === 0 || trimmed.length > 120) {
-      throw new Error("回答は1〜120文字で入力してください。");
+      throw new ConvexError("回答は1〜120文字で入力してください。");
     }
 
     const existingAnswers = await ctx.db
@@ -331,7 +331,7 @@ export const submitAnswer = mutation({
       )
       .collect();
     if (existingAnswers.some((a) => a.seatId === owner.seatId)) {
-      throw new Error("このラウンドはすでに回答済みです。");
+      throw new ConvexError("このラウンドはすでに回答済みです。");
     }
 
     await ctx.db.insert("answers", {
@@ -355,7 +355,7 @@ export const nextRound = mutation({
   handler: async (ctx, args) => {
     const owner = await requireSeatOwner(ctx, args.roomId, args.deviceId);
     if (!owner.isHost) {
-      throw new Error("ホストだけが進行できます。");
+      throw new ConvexError("ホストだけが進行できます。");
     }
 
     const room = await requireRoom(ctx, args.roomId);
@@ -380,7 +380,7 @@ export const nextRound = mutation({
       return;
     }
 
-    throw new Error("いまは次に進めるタイミングではありません。");
+    throw new ConvexError("いまは次に進めるタイミングではありません。");
   },
 });
 
@@ -391,15 +391,15 @@ export const castVote = mutation({
     const owner = await requireSeatOwner(ctx, args.roomId, args.deviceId);
     const room = await requireRoom(ctx, args.roomId);
     if (room.phase !== "voting") {
-      throw new Error("いまは投票フェーズではありません。");
+      throw new ConvexError("いまは投票フェーズではありません。");
     }
 
     const targetSeat = await ctx.db.get(args.targetSeatId);
     if (!targetSeat || targetSeat.roomId !== args.roomId) {
-      throw new Error("投票先が不正です。");
+      throw new ConvexError("投票先が不正です。");
     }
     if (args.targetSeatId === owner.seatId) {
-      throw new Error("自分の席には投票できません。");
+      throw new ConvexError("自分の席には投票できません。");
     }
 
     const existingVote = await ctx.db
@@ -429,12 +429,12 @@ export const sendMessage = mutation({
     const owner = await requireSeatOwner(ctx, args.roomId, args.deviceId);
     const room = await requireRoom(ctx, args.roomId);
     if (room.phase !== "discussion") {
-      throw new Error("いまは会話フェーズではありません。");
+      throw new ConvexError("いまは会話フェーズではありません。");
     }
 
     const trimmed = args.text.trim();
     if (trimmed.length === 0 || trimmed.length > 200) {
-      throw new Error("メッセージは1〜200文字で入力してください。");
+      throw new ConvexError("メッセージは1〜200文字で入力してください。");
     }
 
     await ctx.db.insert("messages", {

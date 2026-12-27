@@ -1,5 +1,5 @@
 import { query, mutation } from "./_generated/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 export const list = query({
   args: {},
@@ -11,17 +11,17 @@ export const add = mutation({
   handler: async (ctx, args) => {
     const text = args.text.trim();
     if (text.length === 0) {
-      throw new Error("メッセージを入力してください。");
+      throw new ConvexError("メッセージを入力してください。");
     }
     if (text.length > 200) {
-      throw new Error("メッセージは200文字以内で入力してください。");
+      throw new ConvexError("メッセージは200文字以内で入力してください。");
     }
 
     let name = args.name.trim();
     if (name.length === 0) {
       name = "名無しさん";
     } else if (name.length > 30) {
-      throw new Error("名前は30文字以内で入力してください。");
+      throw new ConvexError("名前は30文字以内で入力してください。");
     }
 
     await ctx.db.insert("messages", { name, text });

@@ -4,6 +4,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { convexQuery } from '@convex-dev/react-query'
 import { useMutation } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
+import { ConvexError } from 'convex/values'
 import {
   Accordion,
   Alert,
@@ -27,6 +28,13 @@ import { getDeviceId } from '../lib/deviceId'
 import { useCountdownSeconds } from '../lib/useCountdown'
 
 type RoomSearch = { spectate?: boolean }
+
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ConvexError && typeof err.data === 'string' && err.data.length > 0) {
+    return err.data
+  }
+  return err instanceof Error && err.message.length > 0 ? err.message : fallback
+}
 
 export const Route = createFileRoute('/room/$code')({
   // spectateはオプショナルにしておく（navigate({ to: '/room/$code', params }) 側でsearchを
@@ -248,7 +256,7 @@ function LobbyPhase({ code, room, seats, mySeat, deviceId }: PhaseProps) {
     try {
       await startGame({ roomId: room._id, deviceId })
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'ゲームを開始できませんでした')
+      setErrorMessage(extractErrorMessage(err, 'ゲームを開始できませんでした'))
     } finally {
       setIsStarting(false)
     }
@@ -350,7 +358,7 @@ function AnsweringPhase({ room, seats, mySeat, deviceId }: PhaseProps) {
       await submitAnswer({ roomId: room._id, deviceId, text })
       setText('')
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : '送信に失敗しました')
+      setErrorMessage(extractErrorMessage(err, '送信に失敗しました'))
     } finally {
       setIsSubmitting(false)
     }
@@ -460,7 +468,7 @@ function RevealPhase({ room, seats, mySeat, deviceId }: PhaseProps) {
     try {
       await nextRound({ roomId: room._id, deviceId })
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : '進行に失敗しました')
+      setErrorMessage(extractErrorMessage(err, '進行に失敗しました'))
     } finally {
       setIsAdvancing(false)
     }
@@ -544,7 +552,7 @@ function DiscussionPhase({ room, seats, mySeat, deviceId }: PhaseProps) {
       await sendMessage({ roomId: room._id, deviceId, text: trimmed })
       setText('')
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : '送信に失敗しました')
+      setErrorMessage(extractErrorMessage(err, '送信に失敗しました'))
     } finally {
       setIsSending(false)
     }
@@ -556,7 +564,7 @@ function DiscussionPhase({ room, seats, mySeat, deviceId }: PhaseProps) {
     try {
       await nextRound({ roomId: room._id, deviceId })
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : '進行に失敗しました')
+      setErrorMessage(extractErrorMessage(err, '進行に失敗しました'))
     } finally {
       setIsAdvancing(false)
     }
@@ -649,7 +657,7 @@ function VotingPhase({ room, seats, mySeat, deviceId }: PhaseProps) {
     try {
       await castVote({ roomId: room._id, deviceId, targetSeatId })
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : '投票に失敗しました')
+      setErrorMessage(extractErrorMessage(err, '投票に失敗しました'))
     }
   }
 

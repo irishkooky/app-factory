@@ -14,8 +14,16 @@ import {
   Title,
 } from '@mantine/core'
 import { Authenticated, AuthLoading, Unauthenticated, useMutation } from 'convex/react'
+import { ConvexError } from 'convex/values'
 import { SignInButton } from '@clerk/clerk-react'
 import { api } from '../../convex/_generated/api'
+
+function errorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ConvexError && typeof err.data === 'string' && err.data.length > 0) {
+    return err.data
+  }
+  return err instanceof Error && err.message.length > 0 ? err.message : fallback
+}
 
 export const Route = createFileRoute('/')({
   component: HomeComponent,
@@ -82,7 +90,7 @@ function AuthenticatedView() {
       const { code } = await createRoom({})
       await navigate({ to: '/room/$code', params: { code } })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ルームの作成に失敗しました')
+      setError(errorMessage(err, 'ルームの作成に失敗しました'))
     } finally {
       setCreating(false)
     }
@@ -95,7 +103,7 @@ function AuthenticatedView() {
       const { code } = await joinRoom({ code: joinCode })
       await navigate({ to: '/room/$code', params: { code } })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ルームへの参加に失敗しました')
+      setError(errorMessage(err, 'ルームへの参加に失敗しました'))
     } finally {
       setJoining(false)
     }

@@ -1,0 +1,24 @@
+name: convex-error-lint
+
+on:
+  pull_request:
+    paths:
+      - "apps/*/convex/**"
+      - ".oxlintrc.json"
+      - "scripts/lint/**"
+      - ".github/workflows/convex-error-lint.yml"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Vite+
+        run: npm i -g vite-plus
+      - name: Lint Convex functions
+        run: vp lint -c .oxlintrc.json apps/*/convex
+      - name: Test lint rule
+        run: node --test scripts/lint/convex-error-plugin.test.mjs

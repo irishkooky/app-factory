@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { convexQuery } from '@convex-dev/react-query'
 import { useMutation } from 'convex/react'
+import { ConvexError } from 'convex/values'
 import {
   Button,
   Card,
@@ -50,7 +51,13 @@ function HomeComponent() {
       setText('')
       setErrorMessage(null)
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : '投稿に失敗しました')
+      const msg =
+        err instanceof ConvexError && typeof err.data === 'string' && err.data.length > 0
+          ? err.data
+          : err instanceof Error && err.message.length > 0
+            ? err.message
+            : '投稿に失敗しました'
+      setErrorMessage(msg)
     } finally {
       setIsSubmitting(false)
     }

@@ -18,8 +18,16 @@ import {
 } from '@mantine/core'
 import { Authenticated, AuthLoading, Unauthenticated, useMutation, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
+import { ConvexError } from 'convex/values'
 import { SignInButton, UserButton } from '@clerk/clerk-react'
 import { api } from '../../convex/_generated/api'
+
+function errorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ConvexError && typeof err.data === 'string' && err.data.length > 0) {
+    return err.data
+  }
+  return err instanceof Error && err.message.length > 0 ? err.message : fallback
+}
 
 export const Route = createFileRoute('/room/$code')({
   component: RoomComponent,
@@ -102,7 +110,7 @@ function RoomView({ code }: { code: string }) {
     try {
       await joinRoom({ code })
     } catch (err) {
-      setError(err instanceof Error ? err.message : '参加に失敗しました')
+      setError(errorMessage(err, '参加に失敗しました'))
     } finally {
       setJoining(false)
     }
@@ -163,7 +171,7 @@ function LobbyView({
     try {
       await startRound({ code })
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'ゲームの開始に失敗しました')
+      onError(errorMessage(err, 'ゲームの開始に失敗しました'))
     } finally {
       setStarting(false)
     }
@@ -275,7 +283,7 @@ function OpenRoundView({
     try {
       await invest({ roundId: round._id, amount, comment })
     } catch (err) {
-      onError(err instanceof Error ? err.message : '投資に失敗しました')
+      onError(errorMessage(err, '投資に失敗しました'))
     } finally {
       setInvesting(false)
     }
@@ -287,7 +295,7 @@ function OpenRoundView({
     try {
       await closeRound({ code })
     } catch (err) {
-      onError(err instanceof Error ? err.message : '締め切りに失敗しました')
+      onError(errorMessage(err, '締め切りに失敗しました'))
     } finally {
       setClosing(false)
     }
@@ -431,7 +439,7 @@ function ClosedRoundView({
     try {
       await startRound({ code })
     } catch (err) {
-      onError(err instanceof Error ? err.message : '次のラウンドの開始に失敗しました')
+      onError(errorMessage(err, '次のラウンドの開始に失敗しました'))
     } finally {
       setStarting(false)
     }
@@ -443,7 +451,7 @@ function ClosedRoundView({
     try {
       await finishGame({ code })
     } catch (err) {
-      onError(err instanceof Error ? err.message : '終了処理に失敗しました')
+      onError(errorMessage(err, '終了処理に失敗しました'))
     } finally {
       setFinishing(false)
     }

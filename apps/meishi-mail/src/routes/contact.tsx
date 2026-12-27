@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { Alert, Anchor, Box, Button, Chip, Container, Group, Paper, Stack, Text, TextInput, Textarea, Title } from '@mantine/core'
 import { ConvexHttpClient } from 'convex/browser'
+import { ConvexError } from 'convex/values'
 import { api } from '../../convex/_generated/api'
 import { isValidEmail, normalizeEmail } from '../lib/email'
 import { detectPlatform } from '../lib/compose'
@@ -53,7 +54,13 @@ function ContactPage() {
       })
       setDone(true)
     } catch (err) {
-      setError(`送信できませんでした。時間をおいてもう一度お試しください（${err instanceof Error ? err.message : String(err)}）`)
+      const detail =
+        err instanceof ConvexError && typeof err.data === 'string' && err.data.length > 0
+          ? err.data
+          : err instanceof Error
+            ? err.message
+            : String(err)
+      setError(`送信できませんでした。時間をおいてもう一度お試しください（${detail}）`)
     } finally {
       setSending(false)
     }
