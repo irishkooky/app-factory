@@ -54,7 +54,7 @@ jobs:
       - name: 依存関係を入れる
         if: steps.apps.outputs.list != ''
         run: |
-          npm i -g vite-plus
+          npm i -g "$(node -p "require('./package.json').packageManager")" vite-plus
           vp install
 
       - name: ビルドしてプレビュー版を上げる
