@@ -8,6 +8,14 @@
     "**/worker-configuration.d.ts",
     "**/_generated/**"
   ],
+  "plugins": ["eslint", "unicorn", "typescript", "oxc", "react"],
+  "rules": {
+    "react/purity": "off",
+    "react/refs": "off",
+    "react/set-state-in-effect": "off",
+    "react-hooks/exhaustive-deps": "error",
+    "react-hooks/rules-of-hooks": "error"
+  },
   "jsPlugins": ["./scripts/lint/convex-error-plugin.mjs"],
   "overrides": [
     {

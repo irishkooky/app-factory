@@ -1,0 +1,21 @@
+name: react-hooks-lint
+
+on:
+  pull_request:
+    paths:
+      - "apps/**"
+      - ".oxlintrc.json"
+      - ".github/workflows/react-hooks-lint.yml"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Vite+
+        run: npm i -g vite-plus
+      - name: Check React Hooks and error-level lint rules
+        run: vp lint -c .oxlintrc.json --quiet apps
