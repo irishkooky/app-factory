@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { basename, join, relative, resolve } from 'node:path'
 
 const BINDING_KEYS = [
   'services',
@@ -77,7 +77,12 @@ function parseJsonc(filePath) {
 function walkFiles(dir, predicate, results = []) {
   if (!existsSync(dir)) return results
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.wrangler') {
+    if (
+      entry.name === 'node_modules' ||
+      entry.name === 'dist' ||
+      entry.name === '.wrangler' ||
+      entry.name === '_generated'
+    ) {
       continue
     }
     const full = join(dir, entry.name)
@@ -321,6 +326,28 @@ export function checkInvariants(repoRoot) {
             })
           }
         }
+      }
+    }
+
+    // 8. No eslint-disable / oxlint-disable directives in hand-written src/ or convex/
+    const convexFiles = walkFiles(join(appPath, 'convex'), (_full, name) =>
+      /\.(ts|tsx|js|jsx|mjs)$/.test(name),
+    )
+    const disableRe =
+      /\/\/[^\n]*\b(?:eslint|oxlint)-disable(?:-next-line|-line)?\b|\/\*[\s\S]*?\b(?:eslint|oxlint)-disable(?:-next-line|-line)?\b[\s\S]*?\*\//g
+    for (const file of [...srcFiles, ...convexFiles]) {
+      if (basename(file) === 'routeTree.gen.ts') continue
+      const text = readFileSync(file, 'utf8')
+      let dm
+      disableRe.lastIndex = 0
+      while ((dm = disableRe.exec(text)) !== null) {
+        violations.push({
+          rule: 'no-lint-disable-directive',
+          file: rel(file),
+          line: lineNumberAt(text, dm.index),
+          message:
+            '手書きコードで eslint-disable / oxlint-disable による Lint 抑制は禁止です。react-hooks/exhaustive-deps は最新コールバックを useRef に同期するなどして依存配列を正しく満たし、Convex の運用者向けエラーは明示的な Error サブクラスを使ってください。',
+        })
       }
     }
 

@@ -83,12 +83,16 @@ function PdfImportContent({
   const [doneResult, setDoneResult] = useState<DoneResult | null>(null)
   const [undoing, setUndoing] = useState(false)
 
+  const onBusyChangeRef = useRef(onBusyChange)
+  useEffect(() => {
+    onBusyChangeRef.current = onBusyChange
+  }, [onBusyChange])
+
   // submitting/undoing の間はドロワーを閉じられないよう、親にbusy状態を伝える。
   // アンマウント時（ドロワーが閉じられた時）は必ずfalseに戻し、次回オープン時に持ち越さない。
   useEffect(() => {
-    onBusyChange(phase === 'submitting' || undoing)
-    return () => onBusyChange(false)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    onBusyChangeRef.current(phase === 'submitting' || undoing)
+    return () => onBusyChangeRef.current(false)
   }, [phase, undoing])
 
   const candidates = useMemo<ImportCandidate[]>(() => {

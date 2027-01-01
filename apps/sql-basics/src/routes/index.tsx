@@ -79,7 +79,7 @@ function Home() {
     [],
   )
 
-  const loadTasks = async (call: Call, f: Filters, role: RequestRecord['role']) => {
+  const loadTasks = useCallback(async (call: Call, f: Filters, role: RequestRecord['role']) => {
     const r = await call('GET', `/api/tasks${filtersToQuery(f)}`, undefined, role)
     const data = r.response.data as Task[] | undefined
     if (data) {
@@ -87,20 +87,23 @@ function Home() {
       return `一覧を ${data.length} 件で描き直しました。`
     }
     return `エラーを表示しました: ${r.response.error ?? r.status}`
-  }
+  }, [])
 
-  const loadCategories = async (call: Call) => {
+  const loadCategories = useCallback(async (call: Call) => {
     const r = await call('GET', '/api/categories', undefined, 'followup')
     const data = r.response.data as Category[] | undefined
     if (data) setCategories(data)
-  }
+  }, [])
 
-  const reloadApp = (label: string) =>
-    perform(label, 'app', async (call) => {
-      await loadCategories(call)
-      stale.current.app = false
-      return loadTasks(call, filters, 'main')
-    })
+  const reloadApp = useCallback(
+    (label: string) =>
+      perform(label, 'app', async (call) => {
+        await loadCategories(call)
+        stale.current.app = false
+        return loadTasks(call, filters, 'main')
+      }),
+    [perform, loadCategories, loadTasks, filters],
+  )
 
   const loadSchema = () =>
     perform('「設計図」タブを開いた', 'schema', async (call) => {
@@ -115,9 +118,7 @@ function Home() {
     if (started.current) return
     started.current = true
     void reloadApp('ページを開いた')
-    // 最初の 1 回だけ
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [reloadApp])
 
   const changeTab = (v: string | null) => {
     if (!v) return

@@ -32,17 +32,19 @@ export function OracleScreen({
 }: OracleScreenProps) {
   // 最初の1タッチ以降を完全に無視するロックフラグ。state は非同期更新なので使えない。
   const lockRef = useRef(false)
+  const onTimeoutRef = useRef(onTimeout)
+  useEffect(() => {
+    onTimeoutRef.current = onTimeout
+  }, [onTimeout])
 
   useEffect(() => {
     lockRef.current = false
     const timer = setTimeout(() => {
       if (lockRef.current) return
       lockRef.current = true
-      onTimeout()
+      onTimeoutRef.current()
     }, TIMEOUT_MS)
     return () => clearTimeout(timer)
-    // onTimeout はマウント時点のものを使い続ける（タイムアウトは1回きりの挙動でよい）
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handlePointerDown = (playerId: PlayerId) => {

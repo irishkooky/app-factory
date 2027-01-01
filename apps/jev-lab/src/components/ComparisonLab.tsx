@@ -105,11 +105,12 @@ export function ComparisonLab() {
   }
   useEffect(() => {
     mounted.current = true
+    const activeRequests = requests.current
     return () => {
       mounted.current = false
       generation.current += 1
-      for (const handle of requests.current.values()) { clearTimeout(handle.timer); handle.controller.abort() }
-      requests.current.clear()
+      for (const handle of activeRequests.values()) { clearTimeout(handle.timer); handle.controller.abort() }
+      activeRequests.clear()
     }
   }, [])
 

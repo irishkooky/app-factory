@@ -174,7 +174,7 @@ function PickerHarness({
         scenario.candidatesBefore.filter((c) => c.kind === 'expense'),
         { kind: 'expense', sourceTxId: sourceBefore._id },
       ),
-    [scenario],
+    [scenario, sourceBefore._id],
   )
 
   return (

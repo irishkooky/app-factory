@@ -246,14 +246,20 @@ function IdentityModal({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
+  const meRef = useRef(me)
+  useEffect(() => {
+    meRef.current = me
+  }, [me])
+  const meId = me?._id
+
   useEffect(() => {
     if (opened) {
-      setName(mode === 'rename' && me ? me.name : '')
-      setEmoji(mode === 'rename' && me ? me.emoji : AVATAR_EMOJIS[0])
+      const currentMe = meRef.current
+      setName(mode === 'rename' && currentMe ? currentMe.name : '')
+      setEmoji(mode === 'rename' && currentMe ? currentMe.emoji : AVATAR_EMOJIS[0])
       setErrorMessage(null)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opened, mode, me?._id])
+  }, [opened, mode, meId])
 
   const busy = isSubmitting || pending
   const isNameBlank = name.trim().length === 0
@@ -377,11 +383,15 @@ function ChatPane({
   const summonBot = useMutation(api.messages.summonBot)
   const toggleReaction = useMutation(api.reactions.toggle)
 
+  const onDataUpdatedRef = useRef(onDataUpdated)
+  useEffect(() => {
+    onDataUpdatedRef.current = onDataUpdated
+  }, [onDataUpdated])
+
   const updates = useRef(0)
   useEffect(() => {
     updates.current += 1
-    onDataUpdated(updates.current - 1)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    onDataUpdatedRef.current(updates.current - 1)
   }, [messages.data])
 
   const viewportRef = useRef<HTMLDivElement>(null)

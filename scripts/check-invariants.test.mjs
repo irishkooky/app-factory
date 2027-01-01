@@ -116,3 +116,36 @@ test('catches process.env in worker src, missing service binding target, name mi
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('catches eslint-disable and oxlint-disable in hand-written src/ and convex/, ignores generated files', () => {
+  const dir = makeFixtureRepo({
+    'apps/demo/package.json': JSON.stringify({ name: 'demo' }),
+    'apps/demo/wrangler.jsonc': JSON.stringify({ name: 'demo' }),
+    'apps/demo/tsconfig.json': JSON.stringify({ include: ['src'] }),
+    'apps/demo/src/routeTree.gen.ts': '/* eslint-disable */\nexport const routeTree = {}\n',
+    'apps/demo/convex/_generated/api.d.ts': '/* eslint-disable */\nexport const api = {}\n',
+    'apps/demo/src/components/Demo.tsx': [
+      'import { useEffect } from "react"',
+      'export function Demo({ fn }: { fn: () => void }) {',
+      '  useEffect(() => {',
+      '    fn()',
+      '    // eslint-disable-next-line react-hooks/exhaustive-deps',
+      '  }, [])',
+      '  return null',
+      '}',
+    ].join('\n'),
+    'apps/demo/convex/tasks.ts': '/* oxlint-disable app-factory/convex-use-convex-error */\nexport const x = 1\n',
+  })
+  try {
+    const violations = checkInvariants(dir)
+    assert.deepEqual(
+      violations.map((v) => ({ rule: v.rule, file: v.file })).sort((a, b) => a.file.localeCompare(b.file)),
+      [
+        { rule: 'no-lint-disable-directive', file: 'apps/demo/convex/tasks.ts' },
+        { rule: 'no-lint-disable-directive', file: 'apps/demo/src/components/Demo.tsx' },
+      ],
+    )
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
