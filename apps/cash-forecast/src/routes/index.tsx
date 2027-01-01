@@ -28,7 +28,7 @@ import { MonthlySummaryDrawer } from '../components/MonthlySummaryDrawer'
 import { PastMonthsDrawer } from '../components/PastMonthsDrawer'
 import { ForecastCheckDrawer } from '../components/ForecastCheckDrawer'
 import { BalanceChart } from '../components/BalanceChart'
-import { MenuDrawer } from '../components/MenuDrawer'
+import { HeaderMenuNav, MenuDrawer, type MenuActionHandlers } from '../components/MenuDrawer'
 import { PdfImportDrawer } from '../components/PdfImportDrawer'
 import { MoneyField } from '../components/MoneyField'
 import { GettingStartedCard } from '../components/GettingStartedCard'
@@ -234,17 +234,15 @@ function ForecastView({ settings }: { settings: Doc<'settings'> }) {
     setTxDrawerOpen(true)
   }
 
-  // 横幅に余裕がある xl 以上ではメニューの項目をヘッダーに並べる（それ未満は従来どおりメニューのドロワー）。
-  // 項目と順序は MenuDrawer と揃える
-  const headerActions = [
-    { label: '残高を合わせる', onPress: () => setReconcileOpen(true) },
-    { label: 'ルール管理', onPress: () => { setRulesPreset(null); setRulesOpen(true) } },
-    { label: 'PDFから取り込む', onPress: () => setPdfImportOpen(true) },
-    { label: 'しきい値', onPress: () => setThresholdOpen(true) },
-    { label: '過去の月', onPress: () => setPastMonthsOpen(true) },
-    { label: '月次サマリー', onPress: () => setMonthlySummaryOpen(true) },
-    { label: '予測の答え合わせ', onPress: () => setForecastCheckOpen(true) },
-  ]
+  const menuHandlers: MenuActionHandlers = {
+    reconcile: () => setReconcileOpen(true),
+    rules: () => { setRulesPreset(null); setRulesOpen(true) },
+    pdfImport: () => setPdfImportOpen(true),
+    threshold: () => setThresholdOpen(true),
+    pastMonths: () => setPastMonthsOpen(true),
+    monthlySummary: () => setMonthlySummaryOpen(true),
+    forecastCheck: () => setForecastCheckOpen(true),
+  }
 
   // lg 以上でだけ付くカードの枠。スマホでは枠なしの従来の見た目を保つ
   const pcCard = 'lg:rounded-2xl lg:border lg:border-border lg:bg-surface lg:p-6'
@@ -253,13 +251,7 @@ function ForecastView({ settings }: { settings: Doc<'settings'> }) {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
         <h4 className="text-lg font-semibold lg:text-xl">残高予測</h4>
-        <nav aria-label="操作" className="mr-auto ml-2 hidden flex-wrap gap-0.5 xl:flex">
-          {headerActions.map((action) => (
-            <Button key={action.label} variant="ghost" size="sm" onPress={action.onPress}>
-              {action.label}
-            </Button>
-          ))}
-        </nav>
+        <HeaderMenuNav handlers={menuHandlers} />
         <div className="flex items-center gap-2">
           <Button className="hidden lg:inline-flex" onPress={openNewTransaction}>
             <IconPlus size={18} stroke={2.5} />
@@ -411,13 +403,7 @@ function ForecastView({ settings }: { settings: Doc<'settings'> }) {
       <MenuDrawer
         opened={menuOpen}
         onClose={() => setMenuOpen(false)}
-        onReconcile={() => { setMenuOpen(false); setReconcileOpen(true) }}
-        onRules={() => { setMenuOpen(false); setRulesPreset(null); setRulesOpen(true) }}
-        onThreshold={() => { setMenuOpen(false); setThresholdOpen(true) }}
-        onPastMonths={() => { setMenuOpen(false); setPastMonthsOpen(true) }}
-        onMonthlySummary={() => { setMenuOpen(false); setMonthlySummaryOpen(true) }}
-        onForecastCheck={() => { setMenuOpen(false); setForecastCheckOpen(true) }}
-        onPdfImport={() => { setMenuOpen(false); setPdfImportOpen(true) }}
+        handlers={menuHandlers}
       />
 
       <PdfImportDrawer

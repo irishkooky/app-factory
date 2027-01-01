@@ -1,29 +1,38 @@
 import { Button, Drawer, Separator } from '@heroui/react'
 import { BillingButton } from './BillingControls'
 
+export const MENU_ITEMS = [
+  { id: 'reconcile', label: '残高を合わせる' },
+  { id: 'rules', label: 'ルール管理' },
+  { id: 'pdfImport', label: 'PDFから取り込む' },
+  { id: 'threshold', label: 'しきい値' },
+  { id: 'pastMonths', label: '過去の月' },
+  { id: 'monthlySummary', label: '月次サマリー' },
+  { id: 'forecastCheck', label: '予測の答え合わせ' },
+] as const
+
+export type MenuItemId = (typeof MENU_ITEMS)[number]['id']
+export type MenuActionHandlers = Record<MenuItemId, () => void>
+
+export function HeaderMenuNav({ handlers }: { handlers: MenuActionHandlers }) {
+  return (
+    <nav aria-label="操作" className="mr-auto ml-2 hidden flex-wrap gap-0.5 xl:flex">
+      {MENU_ITEMS.map((item) => (
+        <Button key={item.id} variant="ghost" size="sm" onPress={handlers[item.id]}>
+          {item.label}
+        </Button>
+      ))}
+    </nav>
+  )
+}
+
 type MenuDrawerProps = {
   opened: boolean
   onClose: () => void
-  onReconcile: () => void
-  onRules: () => void
-  onThreshold: () => void
-  onPastMonths: () => void
-  onMonthlySummary: () => void
-  onForecastCheck: () => void
-  onPdfImport: () => void
+  handlers: MenuActionHandlers
 }
 
-export function MenuDrawer({
-  opened,
-  onClose,
-  onReconcile,
-  onRules,
-  onThreshold,
-  onPastMonths,
-  onMonthlySummary,
-  onForecastCheck,
-  onPdfImport,
-}: MenuDrawerProps) {
+export function MenuDrawer({ opened, onClose, handlers }: MenuDrawerProps) {
   return (
     <Drawer.Backdrop isOpen={opened} onOpenChange={(open) => { if (!open) onClose() }}>
       <Drawer.Content placement="right">
@@ -34,13 +43,18 @@ export function MenuDrawer({
           </Drawer.Header>
           <Drawer.Body>
             <div className="flex flex-col gap-2">
-              <Button variant="secondary" onPress={onReconcile}>残高を合わせる</Button>
-              <Button variant="secondary" onPress={onRules}>ルール管理</Button>
-              <Button variant="secondary" onPress={onPdfImport}>PDFから取り込む</Button>
-              <Button variant="secondary" onPress={onThreshold}>しきい値</Button>
-              <Button variant="secondary" onPress={onPastMonths}>過去の月</Button>
-              <Button variant="secondary" onPress={onMonthlySummary}>月次サマリー</Button>
-              <Button variant="secondary" onPress={onForecastCheck}>予測の答え合わせ</Button>
+              {MENU_ITEMS.map((item) => (
+                <Button
+                  key={item.id}
+                  variant="secondary"
+                  onPress={() => {
+                    onClose()
+                    handlers[item.id]()
+                  }}
+                >
+                  {item.label}
+                </Button>
+              ))}
               <Separator className="my-1" />
               <BillingButton variant="secondary" />
             </div>
