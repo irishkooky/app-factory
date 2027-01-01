@@ -1,4 +1,4 @@
-import { Alert, Badge, Box, Code, Group, Stack, Text } from '@mantine/core'
+import { Alert, Badge, Box, Group, Stack, Text } from '@mantine/core'
 import {
   clauseColor,
   explainClause,

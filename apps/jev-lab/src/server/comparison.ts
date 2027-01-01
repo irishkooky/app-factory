@@ -6,7 +6,6 @@ import {
   parseComparisonResponse,
   sharedComparisonQuestions,
   toComparisonPrompt,
-  type ComparisonModelId,
   validateComparisonRequest,
 } from '../lib/comparison.ts'
 import { mapSemanticResult } from '../lib/semantic.ts'

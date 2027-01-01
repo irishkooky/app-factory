@@ -1,0 +1,22 @@
+name: lint
+
+on:
+  pull_request:
+    paths:
+      - "apps/**"
+      - ".oxlintrc.json"
+      - "scripts/lint/**"
+      - ".github/workflows/lint.yml"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Vite+
+        run: npm i -g vite-plus
+      - name: Lint all apps (deny warnings)
+        run: vp lint -c .oxlintrc.json --deny-warnings apps

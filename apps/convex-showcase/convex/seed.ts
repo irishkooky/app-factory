@@ -24,7 +24,7 @@ export const run = internalMutation({
       emoji: "🐱",
       isBot: false,
     });
-    const botId = await ctx.db.insert("members", {
+    await ctx.db.insert("members", {
       name: "Convex Bot",
       emoji: "🤖",
       isBot: true,

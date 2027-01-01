@@ -52,11 +52,6 @@ async function assertFooterSticky(page: import('@playwright/test').Page) {
   expect(metrics!.dialogBottom).toBeGreaterThanOrEqual(metrics!.viewportHeight - 4)
 }
 
-function formatMonthLabelJa(yyyyMm: string): string {
-  const [y, m] = yyyyMm.split('-')
-  return `${y}年${Number(m)}月`
-}
-
 function ruleGroup(page: import('@playwright/test').Page, ruleName: string) {
   return page.locator('section[data-rule-group]').filter({
     has: page.getByRole('heading', { name: ruleName }),
@@ -100,8 +95,6 @@ test.describe('reparent UX real UI @375', () => {
   })
 
   test('full reparent flow + screenshots', async ({ page }) => {
-    const targetMonthLabel = formatMonthLabelJa(seedMeta.targetRuleMonth)
-    const moveTargetMonthLabel = formatMonthLabelJa(seedMeta.moveTargetRuleMonth)
     await signInForecast(page)
     await page.reload()
     await expect(page.getByText(/E2E移動元/)).toBeVisible({ timeout: 30_000 })

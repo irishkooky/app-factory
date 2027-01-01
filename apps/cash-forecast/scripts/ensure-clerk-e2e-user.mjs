@@ -42,14 +42,17 @@ if (!EMAIL.includes('+clerk_test@') && !EMAIL.includes('+clerk_test')) {
 }
 
 async function clerkApi(method, path, body) {
-  const res = await fetch(`https://api.clerk.com/v1${path}`, {
+  const init = {
     method,
     headers: {
       Authorization: `Bearer ${SECRET}`,
       'Content-Type': 'application/json',
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  }
+  if (method !== 'GET' && method !== 'HEAD' && body !== undefined) {
+    init.body = JSON.stringify(body)
+  }
+  const res = await fetch(`https://api.clerk.com/v1${path}`, init)
   const text = await res.text()
   let json = null
   try {

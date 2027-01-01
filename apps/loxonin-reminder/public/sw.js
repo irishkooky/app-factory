@@ -1,4 +1,4 @@
-self.addEventListener('install', (event) => {
+self.addEventListener('install', () => {
   self.skipWaiting()
 })
 
@@ -12,7 +12,7 @@ self.addEventListener('push', (event) => {
     if (event.data) {
       data = event.data.json()
     }
-  } catch (e) {
+  } catch {
     // JSON パースに失敗した場合はデフォルト文言を使う
   }
 
