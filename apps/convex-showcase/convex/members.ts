@@ -15,11 +15,8 @@ export const list = query({
   handler: (ctx) => ctx.db.query("members").collect(),
 });
 
-// 制御文字・ゼロ幅スペース等の不可視文字を除去してから trim する
-// \p{C}: Unicode の制御/書式/未割当カテゴリ全般（ゼロ幅スペース U+200B 等を含む）。
-// 可読性のため代表的なゼロ幅文字・BOMも \u escape で明示しておく
-// (U+200B ZERO WIDTH SPACE / U+200C ZWNJ / U+200D ZWJ / U+FEFF BOM)
-const INVISIBLE_CHARS_RE = /[\p{C}​‌‍﻿]/gu;
+// 制御文字・書式文字（ゼロ幅スペース U+200B / ZWNJ U+200C / ZWJ U+200D / BOM U+FEFF 等を含む）を除去してから trim する
+const INVISIBLE_CHARS_RE = /\p{C}/gu;
 
 function sanitizeName(name: string) {
   return name.replace(INVISIBLE_CHARS_RE, "").trim();

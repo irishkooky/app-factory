@@ -189,7 +189,6 @@ function RuleMonthDetail({
   const undoReparentToRuleAddon = useMutation(api.transactions.undoReparentBreakdownLineToRuleAddon)
   const reparentAddonToRuleMonth = useMutation(api.transactions.reparentAddonToRuleMonth)
   const reparentAddonToTransaction = useMutation(api.transactions.reparentAddonToTransaction)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
   const { plan } = usePlan()
   const confirm = useConfirm()
   const canReparent = plan === 'pro'
@@ -204,14 +203,11 @@ function RuleMonthDetail({
   })
 
   const doDeleteAddon = async (addon: AddonInfo) => {
-    setDeletingId(addon.txId)
     try {
       await removeTx({ id: addon.txId })
       notifyDeleted()
     } catch (err) {
       notifyError(err, '削除に失敗しました')
-    } finally {
-      setDeletingId(null)
     }
   }
 
@@ -674,7 +670,7 @@ function TransactionForm({
 
     setSubmitting(true)
     try {
-      const result = await reparentLine({
+      await reparentLine({
         sourceId: target.txId,
         targetId,
         index: movingLine.serverIndex,
@@ -703,7 +699,7 @@ function TransactionForm({
 
     setSubmitting(true)
     try {
-      const result = await reparentToRuleAddon({
+      await reparentToRuleAddon({
         sourceId: target.txId,
         ruleId: ruleTarget.ruleId,
         ruleMonth: ruleTarget.ruleMonth,

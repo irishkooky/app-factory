@@ -1,4 +1,4 @@
-import { Badge, Button, Card, Group, SimpleGrid, Stack, Text } from '@mantine/core'
+import { Badge, Card, Group, SimpleGrid, Stack, Text } from '@mantine/core'
 import type { Doc, Id } from '../../convex/_generated/dataModel'
 import { formatPrice } from '../../convex/lib'
 

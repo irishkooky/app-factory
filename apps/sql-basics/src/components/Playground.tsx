@@ -4,7 +4,6 @@ import {
   Badge,
   Box,
   Button,
-  Code,
   Group,
   Kbd,
   Paper,

@@ -13,11 +13,12 @@ export async function callApi<T>(
   let status = 0
   let response: ApiBody<T>
   try {
-    const res = await fetch(url, {
-      method,
-      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
+    const init: RequestInit = { method }
+    if (method !== 'GET' && body !== undefined) {
+      init.headers = { 'content-type': 'application/json' }
+      init.body = JSON.stringify(body)
+    }
+    const res = await fetch(url, init)
     status = res.status
     response = (await res.json().catch(() => ({ error: `HTTP ${res.status}（JSON ではない応答）` }))) as ApiBody<T>
   } catch (e) {
